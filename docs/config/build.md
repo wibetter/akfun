@@ -182,6 +182,33 @@ import { Button, Input } from 'my-component-lib'
 :::
 
 
+## 静态资源与 SVG
+
+Webpack 统一处理脚本、Vue 模板、样式中的图片、字体和音视频。普通资源不超过 2 KiB 时默认内联，更大的资源会写入对应的 `img`、`fonts` 或 `media` 目录。需要固定导入类型时可显式添加查询参数。
+
+```js
+import logoUrl from './logo.svg?url'
+import inlinePng from './point.png?inline'
+import Icon from './icon.svg?component'
+```
+
+| 导入方式 | 结果 |
+| --- | --- |
+| `?url` | 强制生成独立文件，导入值为访问地址 |
+| `?inline` | 强制生成 data URL |
+| `?component` | 把 SVG 编译为组件。纯 Vue 3 项目使用 Vue 模板编译器，React 项目使用 SVGR |
+| 直接导入 SVG | Webpack 的 JS/TS 保留 React 组件用法。纯 Vue 3 项目、Vue 模板、CSS 和 `new URL` 按普通资源处理 |
+
+`build2esm` 也支持以上三种显式查询。未加查询时仍使用原有 Rollup 图片和 SVG 插件，`svgDir` 相对于项目根目录解析。通过 `build2esm.assetsSubDirectory` 设置资源文件夹，`assetsPublicPath` 指定 URL 前缀，默认按模块相对位置解析文件。显式指定的 Rollup `output.assetFileNames` 优先。
+
+### 部署目录
+
+`assetsPublicPath` 只影响请求路径。`assetsSubDirectory` 是输出目录内的相对路径，禁止绝对路径和 `..`。内置 Webpack 文件名、分包、抽取的 CSS、图片、字体、媒体和 Web 应用的 `public` 文件使用该子目录。自定义 `output.filename` 等完整文件名仍由项目控制。
+
+例如 `build.assetsPublicPath` 为 `https://cdn.example.com/site/`，`build.assetsSubDirectory` 为 `static/v2` 时，`public/data.json` 会复制到 `dist/static/v2/data.json`。线上 URL 为 `https://cdn.example.com/site/static/v2/data.json`。HTML 仍在 `dist` 下。相对部署可设置 `assetsPublicPath: './'`。
+
+开发服务器使用 `dev.assetsPublicPath` 的路径部分。设置为 `/site/` 且 `dev.assetsSubDirectory` 为 `static` 时，页面、脚本和静态文件分别从 `/site/index.html`、`/site/static/index.js` 和 `/site/static/data.json` 访问。服务返回的 `pageUrl` 和 `url` 分别指向页面和实际编译的入口脚本。
+
 ## Node 模块构建（build2node）
 
 `akfun build2node` 基于 **Rollup** 将项目构建为 Node 模块，适用于构建 CLI 工具或服务端脚本。

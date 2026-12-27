@@ -6,6 +6,7 @@ const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPl
 const deepMergeConfig = require('../../shared/deepMergeConfig');
 
 const utils = require('./loaderUtils');
+const { publicPath } = require('../../core/config/assets');
 const getProjectConfig = require('../../core/config'); // 用于获取当前项目配置文件
 const getBaseWebpackConfig = require('./webpack.base.conf');
 
@@ -31,8 +32,10 @@ module.exports = (akfunConfig) => {
     mode: curEnvConfig.NODE_ENV, // production 模式，会启动UglifyJsPlugin服务
     output: {
       path: curEnvConfig.assetsRoot, // 输出文件的存放在本地的目录
-      filename: '[name].umd.js',
-      publicPath: '',
+      filename: utils.assetsPath('[name].umd.js', curEnvConfig),
+      chunkFilename: utils.assetsPath('[name].umd.js', curEnvConfig),
+      publicPath:
+        curEnvConfig.assetsPublicPath === '/' ? '' : publicPath(curEnvConfig.assetsPublicPath),
       library: {
         type: 'umd', // 定义打包方式Universal Module Definition，同时支持在CommonJS、AMD和全局变量使用
         name: curEnvConfig.libraryName || '[name]'
@@ -90,9 +93,8 @@ module.exports = (akfunConfig) => {
   if (curEnvConfig.cssExtract || curEnvConfig.cssExtract === undefined) {
     webpackLibConfig.plugins.push(
       new MiniCssExtractPlugin({
-        // filename: utils.assetsPath('index.css'),
-        filename: '[name].css',
-        chunkFilename: '[name].css',
+        filename: utils.assetsPath('[name].css', curEnvConfig),
+        chunkFilename: utils.assetsPath('[name].css', curEnvConfig),
         ignoreOrder: false
       })
     );

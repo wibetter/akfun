@@ -1,6 +1,7 @@
 const open = require('open');
 const ora = require('ora');
 const path = require('node:path');
+const { devPath } = require('../core/config/assets');
 const express = require('express');
 const updates = require('./updates');
 const webpack = require('webpack');
@@ -16,11 +17,10 @@ function mountRoutes(app, options) {
   for (const [context, proxy] of Object.entries(options.proxyTable)) {
     app.use(context, createProxyMiddleware(typeof proxy === 'string' ? { target: proxy } : proxy));
   }
-  app.use(require('connect-history-api-fallback')());
-  app.use(
-    path.posix.join(options.assetsPublicPath, options.assetsSubDirectory),
-    express.static(resolve('public'))
-  );
+  const prefix = devPath(options);
+  if (!options.ignorePublicAssets)
+    app.use(path.posix.join(prefix, options.assetsSubDirectory), express.static(resolve('public')));
+  app.use(require('connect-history-api-fallback')({ index: prefix + 'index.html' }));
 }
 
 function shutdown(resource) {
@@ -63,7 +63,7 @@ async function start(input, tag, callback) {
 
   try {
     compiler = webpack(webpackConfig);
-    await new Promise((resolveReady, reject) => {
+    const stats = await new Promise((resolveReady, reject) => {
       compiler.hooks.failed.tap('AKFunReady', reject);
       middleware = require('webpack-dev-middleware')(compiler, {
         publicPath: webpackConfig.output.publicPath,
@@ -83,7 +83,7 @@ async function start(input, tag, callback) {
       middleware.waitUntilValid((stats) => {
         if (stats.hasErrors())
           return reject(new Error(stats.toString({ all: false, errors: true })));
-        resolveReady();
+        resolveReady(stats);
       });
     });
 
@@ -96,7 +96,9 @@ async function start(input, tag, callback) {
     const filename = Object.keys(webpackConfig.entry)[0] || 'index';
     const base = new URL(webpackConfig.output.publicPath || '/', origin);
     if (!base.pathname.endsWith('/')) base.pathname += '/';
-    const url = new URL(filename + '.js', base).href;
+    const files = stats.compilation.entrypoints.get(filename)?.getEntrypointChunk().files;
+    const script = [...(files || [])].find((file) => /\.[cm]?js(?:[?#]|$)/.test(file));
+    const url = new URL(script || filename + '.js', base).href;
     const pageUrl = new URL(filename + '.html', base).href;
     const service = { config: options, url, pageUrl, port, origin, address, certificate, close };
     if (callback) await callback(service);

@@ -2,6 +2,7 @@ const webpack = require('webpack');
 const updates = require('../../dev/updates');
 const { merge } = require('webpack-merge');
 const utils = require('./loaderUtils');
+const { devPath } = require('../../core/config/assets');
 const getBaseWebpackConfig = require('./webpack.base.conf'); // 获取webpack基本配置
 const getProjectConfig = require('../../core/config'); // 用于获取当前项目配置文件
 const { withClient } = require('./entries');
@@ -25,7 +26,9 @@ module.exports = (akfunConfig) => {
     target: curTarget,
     mode: curEnvConfig.NODE_ENV, // development模式，会启动NamedChunksPlugin、NamedModulesPlugin服务
     output: {
-      publicPath: curEnvConfig.assetsPublicPath // 引用地址：配置发布到线上资源的URL前缀
+      filename: utils.assetsPath('[name].js', curEnvConfig),
+      chunkFilename: utils.assetsPath('[name].js', curEnvConfig),
+      publicPath: devPath(curEnvConfig)
     },
     resolve: {
       // dev环境默认使用 require
@@ -69,9 +72,8 @@ module.exports = (akfunConfig) => {
   if (curEnvConfig.cssExtract || curEnvConfig.cssExtract === undefined) {
     webpackDevConfig.plugins.push(
       new MiniCssExtractPlugin({
-        // filename: utils.assetsPath('index.css'),
-        filename: '[name].css',
-        chunkFilename: '[name].css',
+        filename: utils.assetsPath('[name].css', curEnvConfig),
+        chunkFilename: utils.assetsPath('[name].css', curEnvConfig),
         ignoreOrder: false
       })
     );

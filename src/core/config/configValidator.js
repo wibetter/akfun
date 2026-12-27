@@ -151,6 +151,8 @@ class ConfigValidator {
       const section = config[name];
       if (!section) continue;
       this.fields(section, name, ['fileName', 'format', 'outDir', 'declarationDir'], 'string');
+      if (name === 'build2esm')
+        this.fields(section, name, ['assetsPublicPath', 'assetsSubDirectory'], 'string');
       this.fields(section, name, ['compress', 'declaration', 'preserveModules'], 'boolean');
       this.fields(section, name, ['excludeList'], 'array');
       if (section.type !== undefined && !['ts', 'js'].includes(section.type))

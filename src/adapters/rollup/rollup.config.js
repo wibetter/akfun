@@ -1,7 +1,6 @@
 const { externalOptions } = require('./paths');
 const { babel } = require('@rollup/plugin-babel');
 const { nodeResolve } = require('@rollup/plugin-node-resolve'); // 支持node中的文件导入
-const jsx = require('rollup-plugin-jsx'); // 用于处理jsx
 const transpile = require('./typescript');
 const commonjs = require('@rollup/plugin-commonjs'); // 识别cmd模块
 const vue = require('rollup-plugin-vue');
@@ -20,6 +19,7 @@ const postcssPresetEnv = require('postcss-preset-env');
 const cssnano = require('cssnano');
 // 处理svg文件
 const svgr = require('@svgr/rollup');
+const assetQueries = require('./assetQueries');
 const { nodeExternals } = require('rollup-plugin-node-externals');
 const { resolveToCurrentRoot, resolveToCurrentDist } = require('../../core/context'); // 统一路径解析
 const createBabelConfig = require('../../core/config/babel.config'); // Babel的配置文件
@@ -57,11 +57,20 @@ module.exports = function (curConfig, curEnvConfig) {
   if (curEnvConfig.fileName) {
     curFileName = curEnvConfig.fileName;
   }
+  const svg = svgr({ svgProps: { className: 'icon' }, prettier: false, dimensions: false });
+  const svgDirs = []
+    .concat(curEnvConfig.svgDir || 'src/icons/**')
+    .map((pattern) =>
+      typeof pattern === 'string' && !pattern.startsWith('**/')
+        ? resolveToCurrentRoot(pattern).replace(/\\/g, '/')
+        : pattern
+    );
   // 增加babel配置
   return {
     banner: getBuildBanner(),
     input: rollupInput,
     plugins: [
+      assetQueries(curEnvConfig, svg),
       alias({
         entries: Object.entries(curConfig.webpack.resolve.alias || {}).map(
           ([find, replacement]) => ({
@@ -98,7 +107,6 @@ module.exports = function (curConfig, curEnvConfig) {
         babelHelpers: 'runtime',
         ...createBabelConfig(curWebpackConfig)
       }), // 备注，需要先babel()再commjs()
-      buildType === 'ts' ? undefined : jsx({ factory: 'React.createElement' }),
       vue(),
       commonjs({
         transformMixedEsModules: true, // 转换混合的 ES 模块和 CommonJS 模块
@@ -117,17 +125,8 @@ module.exports = function (curConfig, curEnvConfig) {
           cssnano()
         ]
       }),
-      // https://react-svgr.com/docs/options/
-      svgr({
-        svgProps: {
-          className: 'icon'
-        },
-        prettier: false,
-        dimensions: false
-      }),
-      image({
-        exclude: [curEnvConfig.svgDir || 'src/icons/**']
-      }),
+      svg,
+      image({ exclude: svgDirs }),
       json()
     ],
     output: curEnvConfig.output || [

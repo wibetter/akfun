@@ -8,6 +8,7 @@ const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPl
 const CompressionWebpackPlugin = require('compression-webpack-plugin');
 
 const utils = require('./loaderUtils');
+const { publicPath } = require('../../core/config/assets');
 const deepMergeConfig = require('../../shared/deepMergeConfig');
 const { resolve } = require('../../core/context'); // 统一路径解析
 const entrys2htmlWebpackPlugin = require('./entries/entrys2htmlWebpackPlugin');
@@ -43,9 +44,9 @@ module.exports = (akfunConfig) => {
      */
     output: {
       path: curEnvConfig.assetsRoot, // 输出文件的存放在本地的目录
-      publicPath: curEnvConfig.assetsPublicPath, // 引用地址：配置发布到线上资源的URL前缀
-      filename: utils.assetsPath('scripts/chunk/[name].[contenthash:8].js'),
-      chunkFilename: utils.assetsPath('scripts/chunk/[name].[contenthash:8].js')
+      publicPath: publicPath(curEnvConfig.assetsPublicPath), // 引用地址：配置发布到线上资源的URL前缀
+      filename: utils.assetsPath('scripts/chunk/[name].[contenthash:8].js', curEnvConfig),
+      chunkFilename: utils.assetsPath('scripts/chunk/[name].[contenthash:8].js', curEnvConfig)
     },
     module: {
       rules: utils.styleLoaders({
@@ -135,7 +136,7 @@ module.exports = (akfunConfig) => {
   if (curEnvConfig.cssExtract || curEnvConfig.cssExtract === undefined) {
     webpackProdConfig.plugins.push(
       new MiniCssExtractPlugin({
-        filename: utils.assetsPath('css/[name].[contenthash:8].css'),
+        filename: utils.assetsPath('css/[name].[contenthash:8].css', curEnvConfig),
         ignoreOrder: false // Enable to remove warnings about conflicting order
       })
     );

@@ -4,7 +4,7 @@ const nodeExternals = require('webpack-node-externals');
 // const FriendlyErrorsPlugin = require('friendly-errors-webpack-plugin');
 const ProgressBarPlugin = require('progress-bar-webpack-plugin');
 const ESLintPlugin = require('eslint-webpack-plugin');
-const utils = require('./loaderUtils');
+const assetRules = require('./assets');
 const getVueLoader = require('./vue-loader.conf');
 const { currentRoot, resolveToCurrentRoot } = require('../../core/context');
 const typescript = require('../../core/build/typescript');
@@ -126,57 +126,7 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
           // exclude: /node_modules/,
           include: curProjectDir // [resolve('src')],
         },
-        {
-          // 图片资源
-          /*
-            url-loader 功能类似于 file-loader，在文件大小（单位 byte）低于指定的限制时，可以返回一个 DataURL。
-          */
-          test: /\.(png|jpe?g|gif|svg)(\?.*)?$/,
-          type: 'asset',
-          issuer: /\.s?css$/,
-          parser: {
-            dataUrlCondition: {
-              maxSize: 2 * 1024 //data转成url的条件，也就是转成bas64的条件,maxSize相当于limit
-            }
-          },
-          generator: {
-            // filename，和output中设置assetModuleFilename一样，将资源打包至img文件夹
-            filename: utils.assetsPath('img/[name].[hash:7][ext]') //[name]指原来的名字，[hash:6]取哈希的前六位，[ext]指原来的扩展名
-          }
-        },
-        {
-          test: /\.svg$/,
-          issuer: /\.[jt]sx?$/,
-          use: ['@svgr/webpack']
-        },
-        {
-          // 视频音频资源
-          test: /\.(mp4|webm|ogg|mp3|wav|flac|aac)(\?.*)?$/,
-          type: 'asset',
-          parser: {
-            dataUrlCondition: {
-              maxSize: 2 * 1024 //data转成url的条件，也就是转成bas64的条件,maxSize相当于limit
-            }
-          },
-          generator: {
-            // filename，和output中设置assetModuleFilename一样，将资源打包至imgs文件夹
-            filename: utils.assetsPath('media/[name].[hash:7][ext]') //[name]指原来的名字，[hash:6]取哈希的前六位，[ext]指原来的扩展名
-          }
-        },
-        {
-          // 字体资源
-          test: /\.(woff2?|eot|ttf|otf)(\?.*)?$/,
-          type: 'asset',
-          parser: {
-            dataUrlCondition: {
-              maxSize: 2 * 1024 //data转成url的条件，也就是转成bas64的条件,maxSize相当于limit
-            }
-          },
-          generator: {
-            // filename，和output中设置assetModuleFilename一样，将资源打包至fonts目录中
-            filename: utils.assetsPath('fonts/[name].[hash:7][ext]') //[name]指原来的名字，[hash:6]取哈希的前六位，[ext]指原来的扩展名
-          }
-        },
+        ...assetRules(curEnvConfig, vue),
         {
           test: /\.(js|ts|tsx|jsx|vue|css|html)$/,
           loader: require.resolve('./loaders/replaceParams'),

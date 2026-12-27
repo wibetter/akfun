@@ -1,22 +1,8 @@
-const path = require('path');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin'); // 替换extract-text-webpack-plugin
 // const ExtractTextPlugin = require('extract-text-webpack-plugin'); // 不支持webpack4.0
 const postCssConfig = require('../../core/config/postcss.config'); // PostCss的配置文件
 
-exports.assetsPath = function (_path) {
-  const assetsSubDirectory = '';
-  return path.posix.join(assetsSubDirectory, _path);
-};
-
-function getAssetsPath(url) {
-  // 主要用于去掉url中最后的'/'
-  let newUrl = url;
-  const len = url.length;
-  if (url[len - 1] === '/') {
-    newUrl = url.substring(0, len - 1);
-  }
-  return newUrl;
-}
+exports.assetsPath = require('../../core/config/assets').assetsPath;
 
 /**
  * 用于生成css-loader配置
@@ -83,9 +69,15 @@ exports.cssLoaders = function (options) {
   // generate loader string to be used with extract text plugin
   function generateLoaders(loader, loaderOptions) {
     const extract = curEnvConfig.NODE_ENV === 'production' && curEnvConfig.cssExtract !== false;
+    const base = curEnvConfig.output?.publicPath ?? curEnvConfig.assetsPublicPath;
+    const relative =
+      ['', '.', './'].includes(base) || (base === '/' && curEnvConfig.libraryName !== undefined);
     const loaders = [
       extract
-        ? { loader: MiniCssExtractPlugin.loader, options: { esModule: false } }
+        ? {
+            loader: MiniCssExtractPlugin.loader,
+            options: { esModule: false, ...(relative && { publicPath: 'auto' }) }
+          }
         : VueCssLoader,
       cssLoader,
       postCssLoader

@@ -149,9 +149,7 @@ module.exports = {
 
 ### ESM 构建中 SVG 被转为 base64
 
-**原因：** `@rollup/plugin-image` 默认会将图片转为 base64。
-
-**解决方案：** 通过 `svgDir` 配置排除 SVG 图标目录：
+可以使用 [显式资源导入](./config/build.md#静态资源与-svg) 选择类型，例如 `import Icon from './icon.svg?component'` 或 `import url from './icon.svg?url'`。已有项目也可以通过 `svgDir` 排除图标目录。
 
 ```javascript
 module.exports = {

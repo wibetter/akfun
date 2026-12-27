@@ -10,6 +10,7 @@ const deepMergeConfig = require('../../shared/deepMergeConfig');
 const { currentContext, currentRoot } = require('../context');
 const { validateConfig, assertConfigObject, parsePort } = require('./configValidator');
 const createDefaults = require('./default.config');
+const { directory } = require('./assets');
 
 class ConfigManager {
   constructor(root = currentRoot()) {
@@ -75,6 +76,9 @@ class ConfigManager {
     const config = this.validateConfig();
     config.dev.port =
       config.dev.https && this.userConfig?.dev?.port == null ? 443 : parsePort(config.dev.port);
+    for (const options of [config.dev, config.build, config.build2lib]) {
+      options.assetsSubDirectory = directory(options.assetsSubDirectory);
+    }
     for (const options of [config.build, config.build2lib]) {
       options.assetsRoot = path.resolve(this.root, options.assetsRoot);
       if (options.output?.path) options.output.path = path.resolve(this.root, options.output.path);
