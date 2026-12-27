@@ -42,6 +42,7 @@ jscoverage_lib/
 temp/
 test/
 dist/
+ai-docs/
 docs/.vitepress/cache/
 package-lock.json
 
