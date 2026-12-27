@@ -92,7 +92,15 @@ class ConfigValidator {
       this.fields(
         dev,
         'dev',
-        ['autoOpenBrowser', 'cssSourceMap', 'closeHotReload', 'strictPort'],
+        [
+          'autoOpenBrowser',
+          'cssSourceMap',
+          'closeHotReload',
+          'watch',
+          'hot',
+          'liveReload',
+          'strictPort'
+        ],
         'boolean'
       );
       for (const key of ['hostname', 'publicHost']) {

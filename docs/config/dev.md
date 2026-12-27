@@ -209,3 +209,17 @@ async function preview(root) {
 ```
 
 关闭会停止接收新连接，断开热更新和已有连接，停止文件监听并等待编译器关闭。多次调用 `close()` 返回同一个 Promise。启动失败时自动清理，CLI 收到 SIGINT 或 SIGTERM 后也会关闭服务。设置 `dev.strictPort: true` 时端口占用将直接报错。默认尝试后续可用端口，读取环境变量 `PORT` 后不会写回宿主进程。
+
+## 监听、热更新与整页刷新
+
+`dev.watch` 控制是否监听磁盘变更，默认开启。`dev.hot` 控制热模块替换（HMR），默认开启。`dev.liveReload` 控制整页刷新，默认与 `hot` 相同。如果同时提供 `hot` 和旧选项 `closeHotReload`，以 `hot` 为准。服务返回值的 `config` 包含三个开关的实际值。
+
+| `dev` 选项 | 修改源码后的行为 |
+| --- | --- |
+| `{}` | HMR，无法热替换时允许整页刷新 |
+| `{ hot: true, liveReload: false }` | 仅 HMR |
+| `{ hot: false, liveReload: true }` | 编译成功且内容变化后通知浏览器刷新页面 |
+| `{ closeHotReload: true }` 或 `{ hot: false }` | 继续编译，手动刷新可查看新内容 |
+| `{ watch: false }` | 停止监听，仅提供首次编译结果，同时禁用两种浏览器更新方式 |
+
+`watch` 控制编译器的源文件监听。`public` 下的文件通过静态路由直接读取。

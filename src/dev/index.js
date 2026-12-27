@@ -2,6 +2,7 @@ const open = require('open');
 const ora = require('ora');
 const path = require('node:path');
 const express = require('express');
+const updates = require('./updates');
 const webpack = require('webpack');
 const checkVersion = require('../shared/check-versions');
 const { createProxyMiddleware } = require('http-proxy-middleware');
@@ -11,8 +12,7 @@ const getDevWebpackConfig = require('../adapters/webpack/webpack.dev.conf');
 const { curConsoleTag } = require('../core/context/akfunParams');
 const { createServer, listen, trackSockets } = require('./server');
 
-function createApp(options) {
-  const app = express();
+function mountRoutes(app, options) {
   for (const [context, proxy] of Object.entries(options.proxyTable)) {
     app.use(context, createProxyMiddleware(typeof proxy === 'string' ? { target: proxy } : proxy));
   }
@@ -21,7 +21,6 @@ function createApp(options) {
     path.posix.join(options.assetsPublicPath, options.assetsSubDirectory),
     express.static(resolve('public'))
   );
-  return app;
 }
 
 function shutdown(resource) {
@@ -36,9 +35,9 @@ async function start(input, tag, callback) {
   }
   const label = tag || curConsoleTag;
   const config = getProjectConfig(input);
-  const options = config.dev;
+  const options = { ...config.dev, ...updates(config.dev) };
   const webpackConfig = getDevWebpackConfig(config);
-  const app = createApp(options);
+  const app = express();
   const { server, certificate } = await createServer(app, options);
   const stop = trackSockets(server);
   const spinner = ora(`${label}开启调试模式...`).start();
@@ -70,11 +69,17 @@ async function start(input, tag, callback) {
         publicPath: webpackConfig.output.publicPath,
         stats: true
       });
-      app.use(middleware);
-      if (!options.closeHotReload) {
-        hot = require('webpack-hot-middleware')(compiler, { log: false, heartbeat: 2000 });
+      if (options.hot || options.liveReload) {
+        hot = require('webpack-hot-middleware')(compiler, {
+          path: options.hot ? '/__webpack_hmr' : '/__akfun_reload',
+          log: false,
+          heartbeat: 2000
+        });
+        // SSE 必须优先于代理和 SPA 回退，避免将连接重写为 index.html。
         app.use(hot);
       }
+      mountRoutes(app, options);
+      app.use(middleware);
       middleware.waitUntilValid((stats) => {
         if (stats.hasErrors())
           return reject(new Error(stats.toString({ all: false, errors: true })));
@@ -82,6 +87,11 @@ async function start(input, tag, callback) {
       });
     });
 
+    if (!options.watch) {
+      // 中间件持有内存文件系统，首次编译完成后可以停止 watcher 并继续提供静态响应。
+      await shutdown(middleware);
+      middleware = undefined;
+    }
     const { port, origin, address } = await listen(server, options);
     const filename = Object.keys(webpackConfig.entry)[0] || 'index';
     const base = new URL(webpackConfig.output.publicPath || '/', origin);

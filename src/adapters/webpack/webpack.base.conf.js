@@ -227,11 +227,6 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
     });
   }
 
-  if (curEnvConfig.closeHotReload) {
-    // 关闭热更新，则忽略所有文件变化
-    webpackConfig.watchOptions.ignored = /.*/; // 忽略所有文件变化
-  }
-
   let ignoreNodeModules = curWebpackConfig.ignoreNodeModules;
   // 优先使用执行环境中的配置
   if (curEnvConfig.ignoreNodeModules !== undefined) {

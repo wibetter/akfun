@@ -55,9 +55,10 @@ npm config set registry https://registry.npmmirror.com
 
 **可能原因：**
 
-1. 文件系统监听限制（Linux 系统）
-2. 文件路径包含特殊字符
-3. 入口文件配置错误
+1. 检查 [dev.watch、dev.hot 与 dev.liveReload](./config/dev.md#监听、热更新与整页刷新) 的实际取值。
+2. 文件系统监听限制（Linux 系统）
+3. 文件路径包含特殊字符
+4. 入口文件配置错误
 
 **解决方案：**
 

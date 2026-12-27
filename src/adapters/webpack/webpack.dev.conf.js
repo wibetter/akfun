@@ -1,4 +1,5 @@
 const webpack = require('webpack');
+const updates = require('../../dev/updates');
 const { merge } = require('webpack-merge');
 const utils = require('./loaderUtils');
 const getBaseWebpackConfig = require('./webpack.base.conf'); // 获取webpack基本配置
@@ -47,21 +48,21 @@ module.exports = (akfunConfig) => {
     plugins: []
   });
 
-  if (!curEnvConfig.closeHotReload) {
-    // 开启热更新能力
-    // https://github.com/glenjamin/webpack-hot-middleware#installation--usage
-    webpackDevConfig.plugins.push(new webpack.HotModuleReplacementPlugin());
-
-    // 入口可能与项目配置共享引用，热更新客户端只注入本次开发任务。
-    if (webpackDevConfig.entry) {
-      const devClientPath = require.resolve('../../dev/client');
-      webpackDevConfig.entry = Object.fromEntries(
-        Object.entries(webpackDevConfig.entry).map(([name, files]) => [
-          name,
-          withClient(files, devClientPath)
-        ])
-      );
-    }
+  const { watch, hot, liveReload } = updates(curEnvConfig);
+  if (!watch) webpackDevConfig.watchOptions.ignored = /.*/;
+  if (hot) webpackDevConfig.plugins.push(new webpack.HotModuleReplacementPlugin());
+  if (hot || liveReload) {
+    const client = !hot
+      ? require.resolve('../../dev/reload')
+      : liveReload
+        ? require.resolve('../../dev/client')
+        : require.resolve('../../dev/hotOnly');
+    webpackDevConfig.entry = Object.fromEntries(
+      Object.entries(webpackDevConfig.entry).map(([name, files]) => [
+        name,
+        withClient(files, client)
+      ])
+    );
   }
 
   // 支持 cssExtract 配置
