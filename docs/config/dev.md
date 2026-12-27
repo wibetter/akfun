@@ -190,3 +190,27 @@ AKFun 使用自签名证书开启 HTTPS 服务，浏览器会提示安全性警�
 ::: warning 注意
 自签名证书仅用于本地开发，不要在生产环境中使用。
 :::
+
+## Node API 启停服务
+
+`await dev(config)` 在第一次编译完成且服务成功监听后返回。返回值中的 `url` 保留首个脚本地址，`pageUrl` 为页面地址，`origin` 和 `port` 使用实际监听端口。原有 `dev(config, tag, callback)` 仍然可用，回调收到同一个对象。
+
+```js
+const { createProject } = require('akfun')
+
+async function preview(root) {
+  const app = createProject(root)
+  const service = await app.dev({
+    webpack: { entry: { index: './src/index.js' } },
+    dev: { port: 3000, autoOpenBrowser: false }
+  })
+  try {
+    const response = await fetch(service.pageUrl)
+    return await response.text()
+  } finally {
+    await service.close()
+  }
+}
+```
+
+关闭会停止接收新连接，断开热更新和已有连接，停止文件监听并等待编译器关闭。多次调用 `close()` 返回同一个 Promise。启动失败时自动清理，CLI 收到 SIGINT 或 SIGTERM 后也会关闭服务。设置 `dev.strictPort: true` 时端口占用将直接报错。默认尝试后续可用端口，读取环境变量 `PORT` 后不会写回宿主进程。

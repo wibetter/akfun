@@ -61,8 +61,18 @@ yargs
     (yargs) => {
       yargs.usage(titleTip('Usage') + ': $0 dev').alias('h', 'help');
     },
-    () => {
-      return require('../dev')();
+    async () => {
+      const service = await require('../dev')();
+      const stop = () => {
+        process.off('SIGINT', stop);
+        process.off('SIGTERM', stop);
+        service.close().catch((error) => {
+          console.error(error.message);
+          process.exitCode = 1;
+        });
+      };
+      process.once('SIGINT', stop);
+      process.once('SIGTERM', stop);
     }
   )
   .command(

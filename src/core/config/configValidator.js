@@ -82,7 +82,7 @@ class ConfigValidator {
       this.fields(
         dev,
         'dev',
-        ['autoOpenBrowser', 'cssSourceMap', 'https', 'closeHotReload'],
+        ['autoOpenBrowser', 'cssSourceMap', 'https', 'closeHotReload', 'strictPort'],
         'boolean'
       );
       this.fields(dev, 'dev', ['hostname'], 'string');
