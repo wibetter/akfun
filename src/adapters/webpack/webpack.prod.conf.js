@@ -25,12 +25,6 @@ module.exports = (akfunConfig) => {
   // 获取webpack基本配置
   const baseWebpackConfig = getBaseWebpackConfig(curEnvConfig, config, 'build');
   const curWebpackConfig = config.webpack || {};
-  // 获取页面模板地址
-  let curHtmlTemplate = require.resolve('../../scaffold/templates/index.html');
-  if (curWebpackConfig.template) {
-    curHtmlTemplate = curWebpackConfig.template; // akfun.config.js中的webpack配置
-  }
-
   let curTarget = ['web', 'es5'];
   if (curWebpackConfig.target) {
     curTarget = curWebpackConfig.target; // akfun.config.js中的webpack配置
@@ -100,7 +94,7 @@ module.exports = (akfunConfig) => {
     // 使用用户自定义的多入口配置，生产对应的多页面多模板
     const htmlWebpackPluginList = entrys2htmlWebpackPlugin(
       webpackProdConfig.entry,
-      curHtmlTemplate
+      curWebpackConfig.template
     );
 
     htmlWebpackPluginList.forEach((htmlWebpackPlugin) => {

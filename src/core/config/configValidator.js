@@ -43,6 +43,8 @@ class ConfigValidator {
       this.fields(config[name], name, ['typeCheck', 'createDeclaration'], 'boolean');
       this.fields(config[name], name, ['declarationDir', 'tsconfig'], 'string');
     }
+    for (const name of ['webpack', 'dev', 'build', 'build2lib'])
+      this.fields(config[name], name, ['fallbackToPages'], 'boolean');
     const { settings, webpack, dev } = config;
     this.fields(
       settings,
@@ -55,6 +57,7 @@ class ConfigValidator {
       this.fields(webpack, 'webpack', ['resolve'], 'object');
       this.fields(webpack, 'webpack', ['ignoreNodeModules'], 'boolean');
       this.entry(webpack.entry, 'webpack.entry');
+      this.fields(webpack, 'webpack', ['template'], 'string');
       const { resolve, externals, babelPlugins } = webpack;
       if (resolve) {
         if (resolve.alias !== undefined && !record(resolve.alias) && !Array.isArray(resolve.alias))
@@ -195,7 +198,13 @@ class ConfigValidator {
   entry(value, name) {
     if (value === undefined) return;
     const files = (v) => text(v) || (Array.isArray(v) && v.length && v.every(text));
-    if (!files(value) && !(record(value) && Object.values(value).every(files)))
+    if (
+      !files(value) &&
+      !(
+        record(value) &&
+        Object.values(value).every((v) => files(v) || (record(v) && files(v.import)))
+      )
+    )
       this.errors.push(`${name} 必须是文件名、非空数组或具名入口`);
   }
 

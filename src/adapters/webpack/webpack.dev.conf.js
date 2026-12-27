@@ -3,6 +3,7 @@ const { merge } = require('webpack-merge');
 const utils = require('./loaderUtils');
 const getBaseWebpackConfig = require('./webpack.base.conf'); // 获取webpack基本配置
 const getProjectConfig = require('../../core/config'); // 用于获取当前项目配置文件
+const { withClient } = require('./entries');
 const entrys2htmlWebpackPlugin = require('./entries/entrys2htmlWebpackPlugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 // const CssMinimizerPlugin = require("css-minimizer-webpack-plugin");
@@ -13,12 +14,6 @@ module.exports = (akfunConfig) => {
   // 获取webpack基本配置
   const baseWebpackConfig = getBaseWebpackConfig(curEnvConfig, config, 'dev');
   const curWebpackConfig = config.webpack || {};
-
-  // 获取页面模板地址
-  let curHtmlTemplate = require.resolve('../../scaffold/templates/index.html');
-  if (curWebpackConfig.template) {
-    curHtmlTemplate = curWebpackConfig.template; // akfun.config.js中的webpack配置
-  }
 
   let curTarget = ['web', 'es5'];
   if (curWebpackConfig.target) {
@@ -63,7 +58,7 @@ module.exports = (akfunConfig) => {
       webpackDevConfig.entry = Object.fromEntries(
         Object.entries(webpackDevConfig.entry).map(([name, files]) => [
           name,
-          [devClientPath].concat(files)
+          withClient(files, devClientPath)
         ])
       );
     }
@@ -83,7 +78,10 @@ module.exports = (akfunConfig) => {
 
   if (!curEnvConfig.closeHtmlWebpackPlugin) {
     // 使用用户自定义的多入口配置，生产对应的多页面多模板（优先使用用户的自定义页面模板）
-    const htmlWebpackPluginList = entrys2htmlWebpackPlugin(webpackDevConfig.entry, curHtmlTemplate);
+    const htmlWebpackPluginList = entrys2htmlWebpackPlugin(
+      webpackDevConfig.entry,
+      curWebpackConfig.template
+    );
     htmlWebpackPluginList.forEach((htmlWebpackPlugin) => {
       webpackDevConfig.plugins.push(htmlWebpackPlugin);
     });

@@ -42,7 +42,9 @@ module.exports = {
 }
 ```
 
-**多入口配置：**
+字符串和非空数组都会映射为 `index` 入口，例如 `entry: ['./src/polyfill.js', './src/main.js']`。具名入口还支持 `{ index: { import: './src/main.js', filename: 'app.js' } }`。省略入口或传入 `{}` 时会[自动扫描页面](../advanced/multi-page.md)。
+
+**多入口配置**
 
 适用于多页应用（MPA），每个入口对应一个独立的 HTML 页面：
 
@@ -156,7 +158,7 @@ module.exports = {
 }
 ```
 
-模板中可以使用 EJS 语法插入动态内容，如页面标题、环境变量等。
+页面相邻模板优先于全局模板，详见[匹配规则](../advanced/multi-page.md#模板优先级)。模板中可以使用 EJS 语法插入动态内容，如页面标题、环境变量等。
 
 ### 公共 Sass 资源注入
 

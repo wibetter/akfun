@@ -1,4 +1,3 @@
-const fs = require('fs');
 const webpack = require('webpack');
 const StyleLintPlugin = require('stylelint-webpack-plugin');
 const nodeExternals = require('webpack-node-externals');
@@ -13,7 +12,7 @@ const getProjectDir = require('../../core/context/getProjectDir');
 const getProjectConfig = require('../../core/config'); // 用于获取当前项目配置文件
 const createBabelConfig = require('../../core/config/babel.config'); // Babel的配置文件
 const { getBuildBanner } = require('../../core/context/akfunParams');
-const getJsEntries = require('./entries/jsEntries');
+const { normalize } = require('./entries');
 const { isArray, isObject } = require('../../shared/typeof');
 
 /**
@@ -54,7 +53,7 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
       // providedExports: true,
       // warnings: false
     },
-    entry: curWebpackConfig.entry,
+    entry: normalize(curWebpackConfig, curEnvConfig),
     // target: 'web', // <=== 默认为 'web'，可省略
     target: ['web', 'es5'], // 使用共同的特性子集
     // target: false, // 不使用任何插件
@@ -276,38 +275,6 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
       ].concat(externals)
     : externals;
 
-  // 集成构建入口相关的配置（优先级更高）
-  if (curEnvConfig.entry) {
-    webpackConfig.entry = curEnvConfig.entry; // 会覆盖config.webpack.entry的配置
-  }
-  // 多页面多模板支持能力
-  let entryConfig = webpackConfig.entry || {}; // 获取构建入口配置
-  const entryFiles = Object.keys(entryConfig);
-
-  if (
-    !webpackConfig.entry ||
-    JSON.stringify(webpackConfig.entry) === '{}' ||
-    entryFiles.length === 0
-  ) {
-    // 如果当前构建入口为空，则自动从'./src/pages/'中获取入口文件
-    webpackConfig.entry = getJsEntries();
-  } else if (webpackConfig.entry && entryFiles.length === 1) {
-    /**
-     * 只有一个构建入口文件，且项目中不存在此文件，则自动从'./src/pages/'中获取构建入口文件
-     */
-    const filename = entryFiles[0];
-    let entryFilePath = entryConfig[filename];
-    // 当前entryFilePath可能是一个地址字符串，也可能是一个存储多个文件地址的数组
-    if (isArray(entryFilePath)) {
-      // 如果是数组则自动获取最后一个文件地址
-      entryFilePath = entryFilePath[entryFilePath.length - 1];
-    }
-    if (!fs.existsSync(resolveToCurrentRoot(entryFilePath))) {
-      // 如果仅有的构建入口文件不存在，则自动从'./src/pages/'中获取入口文件
-      const curJsEntries = getJsEntries();
-      webpackConfig.entry = curJsEntries ? curJsEntries : webpackConfig.entry;
-    }
-  }
   // 两个插件的单线程 worker 都会复用进程内的配置，每种工具只注册一次。
   if (config.settings.enableESLint) {
     webpackConfig.plugins.push(

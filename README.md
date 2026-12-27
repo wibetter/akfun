@@ -176,9 +176,9 @@ module.exports = {
     }
   },
   // 各场景可单独配置入口
-  dev: { entry: {} },
-  build: { entry: {} },
-  build2lib: { entry: {} },
+  dev: { entry: './src/dev.js' },
+  build: { entry: ['./src/polyfill.js', './src/index.js'] },
+  build2lib: { entry: { index: './src/lib.js' } },
   build2esm: {
     input: resolve('src/main.js'),
     fileName: 'index'
@@ -461,14 +461,10 @@ module.exports = {
 
 ### 多页面与模板
 
-- **自动扫描入口**: 当 `entry` 仅配置一个且对应文件不存在时，会自动从 `src/pages` 扫描以 `.ts/.tsx/.js/.jsx` 结尾的文件作为入口，匹配同名 HTML 作为模板（对应正则 `/\.[tj]sx?$/`）
-
-- **模板使用范围**: 仅 `dev` 和 `build` 使用页面模板；`build2lib` 不向页面注入打包产物
-
-- **模板优先级**:
-  1. 优先使用 `./src/index.html`
-  2. 不存在时使用内置默认模板
-  3. 多页面时，若 `pages` 下存在同名 HTML，将其作为页面模板
+- 字符串、数组入口默认命名为 `index`。多页面可使用具名入口，支持 `import` 描述符。
+- 省略入口或指定 `{}` 时会扫描 `src/pages` 下的 JS、JSX、TS、TSX，子目录仅识别 `index` 和 `main`。重名会报错。
+- 找不到指定文件会报错。旧模板的单入口 `{ index: './src/index.js' }` 仍保留带提示的扫描回退，使用 `webpack.fallbackToPages` 控制单入口回退。
+- `dev` 和 `build` 优先使用入口旁同名 HTML，然后依次查找 `main` 旁的 `index.html`、`webpack.template`、`src/index.html` 和内置模板。详见[多页面与模板](docs/advanced/multi-page.md)。
 
 ---
 
