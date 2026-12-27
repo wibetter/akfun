@@ -25,6 +25,7 @@ akfun/
 │   ├── integrations/         # 云存储客户端和 Babel 插件扩展
 │   ├── browser/              # 浏览器端资源加载工具
 │   └── shared/               # 版本检查、对象合并、类型判断等通用工具
+├── build.js、config.js、dev.js、utils.js   # npm 子路径入口，转发到 src/api/
 ├── tests/                    # 单元测试、CLI 回归、模板安装与构建验收
 └── docs/                     # VitePress 文档源文件和历史资料
 ```
@@ -54,6 +55,27 @@ const { resolve, getCurWebpackConfig } = require('akfun');
 console.log(resolve('src'));
 const devConfig = getCurWebpackConfig('dev');
 console.log(devConfig.entry);
+```
+
+### 按需加载
+
+在 CommonJS 和 ESM 中导入包时不会执行项目配置。构建器在开始对应任务时加载，云 SDK 在实例化对应客户端时加载。包根入口继续提供原有 API，工具集还可单独引入。
+
+| 入口 | 常用接口 |
+| --- | --- |
+| `akfun/utils.js` | `resolve`、`getConfigObj`、`deepMergeConfig` |
+| `akfun/config.js` | `getCurWebpackConfig`、`validateConfig`、`createWebpackBaseConfig`、`webpackBaseConfigPath` |
+| `akfun/build.js` | `build`、`build2esm`、`build2node`、`inspect` |
+| `akfun/dev.js` | `dev` |
+
+CommonJS 可以省略子路径末尾的 `.js`，原生 ESM 请保留扩展名。历史属性 `curWebpackBaseConfPath` 仍提供配置对象，首次读取其字段时才生成快照。新代码可以明确区分配置文件路径和本次配置。
+
+```js
+import { webpackBaseConfigPath, createWebpackBaseConfig } from 'akfun/config.js'
+
+console.log(webpackBaseConfigPath)
+const config = createWebpackBaseConfig({ webpack: { entry: './src/index.js' } })
+console.log(config.entry)
 ```
 
 ## 修改功能时从哪里入手

@@ -1,8 +1,6 @@
 /**
  * 百度智能云 BOS 存储对接
  */
-const { BosClient } = require('@baiducloud/sdk');
-
 class baiduBOS {
   constructor(endpoint, bucket, ak, sk) {
     this.endpoint = endpoint;
@@ -10,6 +8,7 @@ class baiduBOS {
     this.ak = ak;
     this.sk = sk;
 
+    const { BosClient } = require('@baiducloud/sdk');
     this.client = new BosClient({
       endpoint: endpoint,
       credentials: {

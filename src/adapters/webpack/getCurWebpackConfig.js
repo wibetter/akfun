@@ -35,4 +35,32 @@ function getCurWebpackConfig(type, input) {
 
 module.exports = getCurWebpackConfig;
 module.exports.fromProject = fromProject;
-Object.defineProperty(module.exports, 'base', { get: () => getCurWebpackConfig('base') });
+
+// Node 在 ESM 导入 CommonJS 时会主动读取具名导出的 getter。让历史配置对象
+// 延迟到第一次访问字段或枚举属性时才初始化，每次取出后仍是一份独立可修改的快照。
+function lazyBase() {
+  let loaded = false;
+  function initialize(target) {
+    if (loaded) return;
+    Object.assign(target, getCurWebpackConfig('base'));
+    loaded = true;
+  }
+  const traps = {};
+  for (const key of [
+    'get',
+    'set',
+    'has',
+    'ownKeys',
+    'getOwnPropertyDescriptor',
+    'defineProperty',
+    'deleteProperty',
+    'preventExtensions'
+  ]) {
+    traps[key] = (target, ...args) => {
+      initialize(target);
+      return Reflect[key](target, ...args);
+    };
+  }
+  return new Proxy({}, traps);
+}
+Object.defineProperty(module.exports, 'base', { get: lazyBase });

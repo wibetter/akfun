@@ -1,8 +1,6 @@
 /**
- * 百度智能云 BOS 存储对接
+ * 阿里云 OSS 存储对接
  */
-const BosClient = require('ali-oss');
-
 class aliBOS {
   constructor(endpoint, bucket, accessKeyId, accessKeySecret) {
     this.endpoint = endpoint;
@@ -11,6 +9,7 @@ class aliBOS {
     this.accessKeyId = accessKeyId;
     this.accessKeySecret = accessKeySecret;
 
+    const BosClient = require('ali-oss');
     this.client = new BosClient({
       endpoint: this.endpoint,
       // region: this.region,

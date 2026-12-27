@@ -1,15 +1,16 @@
 // 包根入口。读取工具函数时无需加载编译器、用户配置或云存储 SDK。
-const { build, build2esm, build2node, inspect } = require('../core/build');
-const { createContext, resolve } = require('../core/context');
-const getCurWebpackConfig = require('../adapters/webpack/getCurWebpackConfig');
-const { validateConfig } = require('../core/config/configValidator');
-const gitClone = require('../scaffold/gitClone');
-const createFile = require('../scaffold/createFile');
-const getConfigObj = require('../shared/getConfigObj');
-const deepMergeConfig = require('../shared/deepMergeConfig');
+const { build, build2esm, build2node, inspect } = require('./build');
+const { dev } = require('./dev');
+const { createContext } = require('../core/context');
+const { getCurWebpackConfig, createWebpackBaseConfig, validateConfig } = require('./config');
+const { resolve, getConfigObj, deepMergeConfig } = require('./utils');
 
-function dev(akfunConfig, consoleTag, callback) {
-  return require('../dev')(akfunConfig, consoleTag, callback);
+function gitClone(...args) {
+  return require('../scaffold/gitClone')(...args);
+}
+
+function createFile(...args) {
+  return require('../scaffold/createFile')(...args);
 }
 
 // 绑定根目录和异步调用链，不需要改变 Node 宿主的工作目录。
@@ -27,6 +28,7 @@ function createProject(root) {
     build2esm,
     build2node,
     inspect,
+    createWebpackBaseConfig,
     getCurWebpackConfig
   })) {
     project[name] = (...args) => context.run(fn, ...args);

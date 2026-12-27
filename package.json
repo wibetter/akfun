@@ -27,7 +27,11 @@
   },
   "files": [
     "bin/",
-    "src/"
+    "src/",
+    "build.js",
+    "config.js",
+    "dev.js",
+    "utils.js"
   ],
   "husky": {
     "hooks": {

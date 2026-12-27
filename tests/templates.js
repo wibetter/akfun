@@ -27,6 +27,10 @@ async function verify() {
     const load = createRequire(path.join(cwd, 'package.json'));
     const installed = load('akfun');
     assert.equal(typeof installed.build, 'function');
+    assert.equal(load('akfun/build').build, installed.build);
+    assert.equal(load('akfun/dev').dev, installed.dev);
+    assert.equal(load('akfun/utils').resolve, installed.resolve);
+    assert.ok(fs.existsSync(load('akfun/config').webpackBaseConfigPath));
     assert.equal(typeof installed.build2node, 'function');
     cli = load.resolve('akfun/bin/akfun.js');
     if (type === 'react') {
