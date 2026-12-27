@@ -191,9 +191,9 @@ import { Button, Input } from 'my-component-lib'
 ```javascript
 module.exports = {
   build2node: {
-    input: resolve('src/main.js'),
-    fileName: 'index',
-    outDir: 'src'
+    input: './src/main.js',
+    type: 'js',
+    outDir: 'dist/cjs'
   }
 }
 ```
@@ -203,8 +203,8 @@ module.exports = {
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
 | `input` | `string` | — | 入口文件路径，构建的起点 |
-| `fileName` | `string` | — | 输出的文件名（不含扩展名），最终生成 `<fileName>.js` |
-| `outDir` | `string` | — | 输出目录，构建产物将放置在此目录下 |
+| `type` | `string` | `ts` | JavaScript 项目设置为 `js`，默认按源模块名称输出 |
+| `outDir` | `string` | `dist` | 请使用与源码及其他构建目标分开的目录 |
 
 ### 使用场景
 

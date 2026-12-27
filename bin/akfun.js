@@ -1,2 +1,8 @@
 #!/usr/bin/env node
-require('../module/index');
+try {
+  require('../src/shared/check-versions')();
+  require('../src/cli');
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

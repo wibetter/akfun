@@ -45,6 +45,7 @@ dist/
 ai-docs/
 docs/.vitepress/cache/
 package-lock.json
+!/package-lock.json
 
 # log files
 npm-debug.log*

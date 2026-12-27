@@ -13,6 +13,7 @@ AKFun 提供了一组 CLI 命令，覆盖项目创建、本地开发、生产构
 | `akfun build2lib` | 构建 UMD 格式的库 |
 | `akfun build2esm` | 构建 ESM 格式的库 |
 | `akfun build2node` | 构建 Node 模块 |
+| `akfun inspect` | 导出 Webpack 配置快照 |
 
 
 ## akfun init
@@ -27,8 +28,11 @@ akfun init [options]
 
 | 参数 | 说明 | 示例 |
 |------|------|------|
-| `-t` | 指定项目模板类型（`vue` / `react`） | `akfun init -t=vue` |
-| `--dir` | 指定项目目录名称 | `akfun init --dir=my-app` |
+| `-t` / `--type` | `vue` / `react` / `react-ts` / `library`，保留旧写法 `'react&ts'` | `akfun init -t=vue` |
+| `-d` / `--dir` | 新目录或已有空目录 | `akfun init --dir=my-app` |
+| `-n` / `--name` | 内置模板的 npm 包名，默认根据目录名生成 | `akfun init -t react-ts -d demo --name @team/demo` |
+
+四个内置模板无需 Git。只给出部分参数时，CLI 仅询问缺少的模板或目录。额外的 `json-editor` 和 `pigNews` 示例通过 Git SSH 获取，需要网络和相应的访问权限，保留原仓库的包名。
 
 **使用示例：**
 
@@ -124,6 +128,18 @@ akfun build2node
 
 详细配置请参考 [构建配置 - Node 模块构建](/config/build#node-模块构建-build2node)。
 
+
+## akfun inspect
+
+在项目根目录导出当前 Webpack 配置，方便检查实际入口、输出目录与加载规则。默认类型为 `build`。
+
+| 命令 | 生成文件 |
+| --- | --- |
+| `akfun inspect --type dev` | `current-akfun-dev-config.js` |
+| `akfun inspect --type build` | `current-akfun-build-config.js` |
+| `akfun inspect --type lib` | `current-akfun-build2lib-config.js` |
+
+文件内容通过 JSON 序列化生成，函数、正则等信息会丢失。需要可执行的配置时，通过 `require('akfun').getCurWebpackConfig('dev')` 等方式读取配置对象。
 
 ## 在 npm scripts 中使用
 
