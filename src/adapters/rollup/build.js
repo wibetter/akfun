@@ -40,7 +40,7 @@ async function rollupBuildFunc(envConfig, warnings) {
  * @param {*} _rollupConfig: 自定义 rollup 配置
  * @param {*} consoleTag 控制台输出标签
  */
-module.exports = async function (config, envConfig, _rollupConfig, consoleTag, warnings) {
+module.exports = async function (config, envConfig, _rollupConfig, consoleTag, warnings, outputs) {
   const curRollupConfig = _rollupConfig;
   const curWebpackConfig = config.webpack;
   const buildFormat = envConfig.format || 'esm';
@@ -80,7 +80,16 @@ module.exports = async function (config, envConfig, _rollupConfig, consoleTag, w
     }
     if (output.dir) output.dir = resolve(output.dir);
     if (output.file) output.file = resolve(output.file);
-    return { ...output, plugins: [...plugins, protectInputs] };
+    const ownership = {
+      name: 'akfun-output-ownership',
+      generateBundle: {
+        order: 'post',
+        handler(options, bundle) {
+          return outputs.prepare(options.dir || path.dirname(options.file), Object.keys(bundle));
+        }
+      }
+    };
+    return { ...output, plugins: [...plugins, protectInputs, ownership] };
   }
   curRollupConfig.output = isArray(curRollupConfig.output)
     ? curRollupConfig.output.map(configureOutput)

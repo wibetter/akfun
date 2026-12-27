@@ -7,8 +7,8 @@ const prepareOutput = require('./prepareOutput');
 // Webpack 的单次构建回调在 compiler.close 完成后触发。
 const compile = promisify(webpack);
 
-module.exports = async function build(config, options, consoleTag, warnings) {
-  prepareOutput(config, options);
+module.exports = async function build(config, options, consoleTag, warnings, outputs) {
+  prepareOutput(config, options, outputs);
   const spinner = ora(
     `${consoleTag}开始构建${config.output.library ? 'lib库' : '生产环境的代码'}...`
   ).start();

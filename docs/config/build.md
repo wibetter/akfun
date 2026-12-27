@@ -249,3 +249,11 @@ async function compile(root) {
 ```
 
 `target` 使用配置节点名，`durationMs` 以毫秒计，`files` 是绝对路径列表。出现错误时 Promise 拒绝，异常的 `result` 保留目标、耗时和诊断信息。Node API 不会退出调用进程。
+
+## 多个目标的输出与清理
+
+原有目标仍可共用 `dist`。推荐为新项目分别指定 `build.assetsRoot`、`build2lib.assetsRoot`、`build2esm.outDir` 与 `build2node.outDir`。AKFun 在项目的 `node_modules/.cache/akfun/outputs.json` 记录各目标产物。构建可并行，最终写入阶段按项目加锁。
+
+- Webpack 只清理同一目标、同一输出目录、内容没有被手工修改的历史产物。`output.clean: false` 可保留旧文件，`clean.keep` 和 `clean.dry` 仍有效。清空缓存后，无法识别归属的历史文件会保留。
+- 不同目标尝试写入同一个已登记文件时，构建会报错。给冲突目标选择独立目录或文件名后重试。
+- 编译器写盘失败时回滚本次已登记的产物。自定义插件直接调用文件系统写出的额外文件不在回滚范围。若构建进程被强制中止，先确认已无构建进程，再检查缓存下的 `writing` 备份目录，恢复需要的文件后移走该目录。
