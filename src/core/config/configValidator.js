@@ -1,9 +1,29 @@
-/**
- * 配置验证器
- * 提供配置项的验证功能
- */
 const chalk = require('chalk');
-const path = require('path');
+
+const record = (value) => Object.prototype.toString.call(value) === '[object Object]';
+const text = (value) => typeof value === 'string' && value.trim().length > 0;
+const sections = [
+  'settings',
+  'webpack',
+  'dev',
+  'build',
+  'build2lib',
+  'build2esm',
+  'build2node',
+  'envParams'
+];
+
+function assertConfigObject(value) {
+  if (!record(value)) throw new TypeError('AKFun 配置必须是一个对象');
+}
+
+function parsePort(port, name = 'dev.port') {
+  if (typeof port === 'string' && /^\d+$/.test(port)) port = Number(port);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new RangeError(`${name} 必须是 1-65535 之间的整数`);
+  }
+  return port;
+}
 
 class ConfigValidator {
   constructor() {
@@ -11,423 +31,171 @@ class ConfigValidator {
     this.warnings = [];
   }
 
-  /**
-   * 验证配置对象
-   * @param {Object} config - 配置对象
-   * @returns {Object} 验证后的配置
-   */
   validate(config) {
     this.errors = [];
     this.warnings = [];
-
-    if (!config || typeof config !== 'object') {
-      throw new Error('配置必须是一个对象');
+    assertConfigObject(config);
+    for (const key of sections) {
+      if (config[key] !== undefined && !record(config[key])) this.errors.push(`${key} 必须是对象`);
+    }
+    const { settings, webpack, dev } = config;
+    this.fields(
+      settings,
+      'settings',
+      ['enableESLint', 'enableESLintFix', 'enableStyleLint', 'enableStyleLintFix'],
+      'boolean'
+    );
+    if (webpack) {
+      this.fields(webpack, 'webpack', ['moduleRules', 'plugins', 'sassResources'], 'array');
+      this.fields(webpack, 'webpack', ['resolve'], 'object');
+      this.fields(webpack, 'webpack', ['createDeclaration', 'ignoreNodeModules'], 'boolean');
+      this.entry(webpack.entry, 'webpack.entry');
+      const { resolve, externals, babelPlugins } = webpack;
+      if (resolve) {
+        if (resolve.alias !== undefined && !record(resolve.alias) && !Array.isArray(resolve.alias))
+          this.errors.push('webpack.resolve.alias 必须是对象或数组');
+        if (resolve.extensions !== undefined) {
+          if (!Array.isArray(resolve.extensions) || !resolve.extensions.every(text))
+            this.errors.push('webpack.resolve.extensions 必须是字符串数组');
+          else if (resolve.extensions.some((ext) => !ext.startsWith('.')))
+            this.warnings.push('webpack.resolve.extensions 建议以 "." 开头');
+        }
+      }
+      if (externals !== undefined && !['object', 'string', 'function'].includes(typeof externals))
+        this.errors.push('webpack.externals 类型不正确');
+      if (
+        babelPlugins !== undefined &&
+        !Array.isArray(babelPlugins) &&
+        typeof babelPlugins !== 'function'
+      )
+        this.errors.push('webpack.babelPlugins 必须是数组或函数');
     }
 
-    // 验证各个部分
-    this._validateSettings(config.settings);
-    this._validateWebpack(config.webpack);
-    this._validateDev(config.dev);
-    this._validateBuild(config.build);
-    this._validateBuild2Lib(config.build2lib);
-    this._validateBuild2Esm(config.build2esm);
-    this._validateEnvParams(config.envParams);
-
-    // 输出警告
-    if (this.warnings.length > 0) {
-      console.log(chalk.yellow('\n⚠️  配置异常提示:'));
-      this.warnings.forEach((warning) => {
-        console.log(chalk.yellow(`   - ${warning}`));
-      });
-      console.log('');
+    if (dev) {
+      if (dev.port !== undefined) {
+        try {
+          parsePort(dev.port);
+        } catch (e) {
+          this.errors.push(e.message);
+        }
+      }
+      this.fields(
+        dev,
+        'dev',
+        ['autoOpenBrowser', 'cssSourceMap', 'https', 'closeHotReload'],
+        'boolean'
+      );
+      this.fields(dev, 'dev', ['hostname'], 'string');
+      this.fields(dev, 'dev', ['proxyTable'], 'object');
     }
-
-    // 如果有错误，抛出异常
-    if (this.errors.length > 0) {
-      console.error(chalk.red('\n❌ 配置验证失败:'));
-      this.errors.forEach((error) => {
-        console.error(chalk.red(`   - ${error}`));
-      });
-      console.log('');
-      throw new Error('配置验证失败，请检查以上错误信息');
+    for (const name of ['dev', 'build', 'build2lib']) {
+      const section = config[name];
+      if (!section) continue;
+      this.entry(section.entry, name + '.entry');
+      this.fields(
+        section,
+        name,
+        ['NODE_ENV', 'assetsRoot', 'assetsPublicPath', 'assetsSubDirectory'],
+        'string'
+      );
+      this.fields(
+        section,
+        name,
+        [
+          'cssExtract',
+          'ignoreNodeModules',
+          'productionSourceMap',
+          'productionGzip',
+          'bundleAnalyzerReport',
+          'closeHtmlWebpackPlugin'
+        ],
+        'boolean'
+      );
+      this.fields(section, name, ['productionGzipExtensions', 'plugins'], 'array');
+      this.fields(section, name, ['output'], 'object');
+      if (section.assetsRoot !== undefined && !text(section.assetsRoot))
+        this.errors.push(name + '.assetsRoot 不能为空');
+      if (section.output?.path !== undefined && !text(section.output.path))
+        this.errors.push(name + '.output.path 必须是有效路径');
     }
-
+    for (const name of ['build2esm', 'build2node']) {
+      const section = config[name];
+      if (!section) continue;
+      this.fields(section, name, ['fileName', 'format', 'outDir', 'declarationDir'], 'string');
+      this.fields(section, name, ['compress', 'declaration', 'preserveModules'], 'boolean');
+      this.fields(section, name, ['excludeList'], 'array');
+      if (section.type !== undefined && !['ts', 'js'].includes(section.type))
+        this.errors.push(name + '.type 必须是 ts 或 js');
+      const input = section.input;
+      if (
+        input !== undefined &&
+        !text(input) &&
+        !(Array.isArray(input) && input.length && input.every(text)) &&
+        !(record(input) && Object.keys(input).length && Object.values(input).every(text))
+      )
+        this.errors.push(name + '.input 必须是文件名、数组或具名入口');
+      if (section.output !== undefined) {
+        const outputs = [].concat(section.output);
+        if (!outputs.length || !outputs.every(record))
+          this.errors.push(name + '.output 必须是对象或非空对象数组');
+        else
+          for (const output of outputs) {
+            for (const key of ['file', 'dir', 'format'])
+              if (output[key] !== undefined && !text(output[key]))
+                this.errors.push(name + '.output.' + key + ' 必须是非空字符串');
+            if (output.file && output.dir)
+              this.errors.push(name + '.output.file 和 dir 不能同时设置');
+          }
+      }
+    }
+    for (const [name, params] of Object.entries(config.envParams || {})) {
+      if (!record(params)) this.errors.push(`envParams.${name} 必须是对象`);
+    }
+    for (const warning of this.warnings) console.warn(chalk.yellow(warning));
+    if (this.errors.length) {
+      const error = new TypeError('配置验证失败\n' + this.errors.join('\n'));
+      error.code = 'AKFUN_INVALID_CONFIG';
+      error.errors = [...this.errors];
+      throw error;
+    }
     return config;
   }
 
-  /**
-   * 验证 settings 配置
-   * @private
-   */
-  _validateSettings(settings) {
-    if (!settings) return;
-
-    const booleanFields = [
-      'enableESLint',
-      'enableESLintFix',
-      'enableStyleLint',
-      'enableStyleLintFix'
-    ];
-
-    booleanFields.forEach((field) => {
-      if (settings[field] !== undefined && typeof settings[field] !== 'boolean') {
-        this.errors.push(`settings.${field} 必须是布尔值`);
-      }
-    });
-  }
-
-  /**
-   * 验证 webpack 配置
-   * @private
-   */
-  _validateWebpack(webpack) {
-    // 验证 entry
-    if (webpack && webpack.entry !== undefined) {
-      this._validateEntry(webpack.entry);
-    }
-
-    // 验证 resolve
-    if (webpack && webpack.resolve) {
-      this._validateResolve(webpack.resolve);
-    }
-
-    // 验证 externals
-    if (webpack && webpack.externals !== undefined) {
-      const validTypes = ['object', 'string', 'function'];
-      if (!validTypes.includes(typeof webpack.externals)) {
-        this.errors.push('webpack.externals 类型不正确');
-      }
-    }
-
-    // 验证 sassResources
-    if (webpack && webpack.sassResources !== undefined) {
-      if (!Array.isArray(webpack.sassResources)) {
-        this.errors.push('webpack.sassResources 必须是数组');
-      }
-    }
-
-    // 验证 babelPlugins
-    if (webpack && webpack.babelPlugins !== undefined) {
-      const validTypes = ['function', 'object'];
-      const type = Array.isArray(webpack.babelPlugins) ? 'object' : typeof webpack.babelPlugins;
-      if (!validTypes.includes(type)) {
-        this.errors.push('webpack.babelPlugins 必须是数组或函数');
-      }
-    }
-
-    // 验证 moduleRules
-    if (webpack && webpack.moduleRules !== undefined && !Array.isArray(webpack.moduleRules)) {
-      this.errors.push('webpack.moduleRules 必须是数组');
-    }
-
-    // 验证 plugins
-    if (webpack && webpack.plugins !== undefined && !Array.isArray(webpack.plugins)) {
-      this.errors.push('webpack.plugins 必须是数组');
+  fields(object, prefix, fields, kind) {
+    if (!object) return;
+    for (const key of fields) {
+      const value = object[key];
+      if (value === undefined) continue;
+      const valid =
+        kind === 'array'
+          ? Array.isArray(value)
+          : kind === 'object'
+            ? record(value)
+            : typeof value === kind;
+      if (!valid) this.errors.push(`${prefix}.${key} 必须是 ${kind} 类型`);
     }
   }
 
-  /**
-   * 验证 entry 配置
-   * @private
-   */
-  _validateEntry(entry) {
-    if (entry === undefined || entry === null) {
-      return;
-    }
-
-    const type = typeof entry;
-
-    if (type === 'string') {
-      // 单个入口文件
-      return;
-    }
-
-    if (Array.isArray(entry)) {
-      // 数组形式的入口
-      entry.forEach((item, index) => {
-        if (typeof item !== 'string') {
-          this.errors.push(`entry[${index}] 必须是字符串`);
-        }
-      });
-      return;
-    }
-
-    if (type === 'object') {
-      // 对象形式的入口
-      Object.keys(entry).forEach((key) => {
-        const value = entry[key];
-        if (typeof value !== 'string' && !Array.isArray(value)) {
-          this.errors.push(`entry.${key} 必须是字符串或数组`);
-        }
-        if (Array.isArray(value)) {
-          value.forEach((item, index) => {
-            if (typeof item !== 'string') {
-              this.errors.push(`entry.${key}[${index}] 必须是字符串`);
-            }
-          });
-        }
-      });
-      return;
-    }
-
-    this.errors.push('entry 配置格式不正确');
+  entry(value, name) {
+    if (value === undefined) return;
+    const files = (v) => text(v) || (Array.isArray(v) && v.length && v.every(text));
+    if (!files(value) && !(record(value) && Object.values(value).every(files)))
+      this.errors.push(`${name} 必须是文件名、非空数组或具名入口`);
   }
 
-  /**
-   * 验证 resolve 配置
-   * @private
-   */
-  _validateResolve(resolve) {
-    if (resolve.extensions !== undefined) {
-      if (!Array.isArray(resolve.extensions)) {
-        this.errors.push('webpack.resolve.extensions 必须是数组');
-      } else {
-        resolve.extensions.forEach((ext, index) => {
-          if (typeof ext !== 'string') {
-            this.errors.push(`webpack.resolve.extensions[${index}] 必须是字符串`);
-          } else if (!ext.startsWith('.')) {
-            this.warnings.push(`webpack.resolve.extensions[${index}] (${ext}) 建议以 "." 开头`);
-          }
-        });
-      }
-    }
-
-    if (resolve.alias !== undefined && typeof resolve.alias !== 'object') {
-      this.errors.push('webpack.resolve.alias 必须是对象');
-    }
-  }
-
-  /**
-   * 验证 dev 配置
-   * @private
-   */
-  _validateDev(dev) {
-    if (!dev) {
-      return;
-    }
-
-    // 验证 NODE_ENV
-    if (dev.NODE_ENV && typeof dev.NODE_ENV !== 'string') {
-      this.errors.push('dev.NODE_ENV 必须是字符串');
-    }
-
-    // 验证端口
-    if (dev.port !== undefined) {
-      this._validatePort(dev.port, 'dev.port');
-    }
-
-    // 验证布尔值字段
-    const booleanFields = ['autoOpenBrowser', 'cssSourceMap', 'https', 'closeHotReload'];
-    booleanFields.forEach((field) => {
-      if (dev[field] !== undefined && typeof dev[field] !== 'boolean') {
-        this.errors.push(`dev.${field} 必须是布尔值`);
-      }
-    });
-
-    // 验证字符串字段
-    const stringFields = ['assetsPublicPath', 'assetsSubDirectory', 'hostname'];
-    stringFields.forEach((field) => {
-      if (dev[field] !== undefined && typeof dev[field] !== 'string') {
-        this.errors.push(`dev.${field} 必须是字符串`);
-      }
-    });
-
-    // 验证 proxyTable
-    if (dev.proxyTable !== undefined && typeof dev.proxyTable !== 'object') {
-      this.errors.push('dev.proxyTable 必须是对象');
-    }
-  }
-
-  /**
-   * 验证 build 配置
-   * @private
-   */
-  _validateBuild(build) {
-    if (!build) {
-      return;
-    }
-
-    this._validateBuildCommon(build, 'build');
-  }
-
-  /**
-   * 验证 build2lib 配置
-   * @private
-   */
-  _validateBuild2Lib(build2lib) {
-    if (!build2lib) return;
-
-    this._validateBuildCommon(build2lib, 'build2lib');
-
-    // 验证 libraryName
-    if (build2lib.libraryName !== undefined && typeof build2lib.libraryName !== 'string') {
-      this.errors.push('build2lib.libraryName 必须是字符串');
-    }
-  }
-
-  /**
-   * 验证 build2esm 配置
-   * @private
-   */
-  _validateBuild2Esm(build2esm) {
-    if (!build2esm) return;
-
-    // 验证 input
-    if (build2esm.input !== undefined && typeof build2esm.input !== 'string') {
-      this.errors.push('build2esm.input 必须是字符串');
-    }
-
-    // 验证 fileName
-    if (build2esm.fileName !== undefined && typeof build2esm.fileName !== 'string') {
-      this.errors.push('build2esm.fileName 必须是字符串');
-    }
-
-    // 验证 type
-    if (build2esm.type !== undefined) {
-      const validTypes = ['ts', 'js'];
-      if (!validTypes.includes(build2esm.type)) {
-        this.errors.push(`build2esm.type 必须是 ${validTypes.join(' 或 ')}`);
-      }
-    }
-
-    // 验证 compress
-    if (build2esm.compress !== undefined && typeof build2esm.compress !== 'boolean') {
-      this.errors.push('build2esm.compress 必须是布尔值');
-    }
-
-    // 验证 declaration
-    if (build2esm.declaration !== undefined && typeof build2esm.declaration !== 'boolean') {
-      this.errors.push('build2esm.declaration 必须是布尔值');
-    }
-
-    // 验证 excludeList
-    if (build2esm.excludeList !== undefined && !Array.isArray(build2esm.excludeList)) {
-      this.errors.push('build2esm.excludeList 必须是数组');
-    }
-  }
-
-  /**
-   * 验证通用的 build 配置项
-   * @private
-   */
-  _validateBuildCommon(buildConfig, prefix) {
-    // 验证 NODE_ENV
-    if (buildConfig.NODE_ENV && typeof buildConfig.NODE_ENV !== 'string') {
-      this.errors.push(`${prefix}.NODE_ENV 必须是字符串`);
-    }
-
-    // 验证路径字段
-    const pathFields = ['assetsRoot', 'assetsPublicPath', 'assetsSubDirectory'];
-    pathFields.forEach((field) => {
-      if (buildConfig[field] !== undefined && typeof buildConfig[field] !== 'string') {
-        this.errors.push(`${prefix}.${field} 必须是字符串`);
-      }
-    });
-
-    // 验证布尔值字段
-    const booleanFields = ['productionSourceMap', 'productionGzip', 'bundleAnalyzerReport'];
-    booleanFields.forEach((field) => {
-      if (buildConfig[field] !== undefined && typeof buildConfig[field] !== 'boolean') {
-        this.errors.push(`${prefix}.${field} 必须是布尔值`);
-      }
-    });
-
-    // 验证 productionGzipExtensions
-    if (buildConfig.productionGzipExtensions !== undefined) {
-      if (!Array.isArray(buildConfig.productionGzipExtensions)) {
-        this.errors.push(`${prefix}.productionGzipExtensions 必须是数组`);
-      }
-    }
-  }
-
-  /**
-   * 验证 envParams 配置
-   * @private
-   */
-  _validateEnvParams(envParams) {
-    if (!envParams) return;
-
-    if (typeof envParams !== 'object') {
-      this.errors.push('envParams 必须是对象');
-      return;
-    }
-
-    // 验证每个环境的参数
-    Object.keys(envParams).forEach((env) => {
-      if (typeof envParams[env] !== 'object') {
-        this.errors.push(`envParams.${env} 必须是对象`);
-      }
-    });
-  }
-
-  /**
-   * 验证端口号
-   * @private
-   */
-  _validatePort(port, fieldName) {
-    const portNum = parseInt(port, 10);
-
-    if (isNaN(portNum)) {
-      this.errors.push(`${fieldName} 必须是数字`);
-      return;
-    }
-
-    if (portNum < 1 || portNum > 65535) {
-      this.errors.push(`${fieldName} 必须在 1-65535 之间`);
-      return;
-    }
-
-    if (portNum < 1024 && process.platform === 'win32') {
-      this.warnings.push(
-        `${fieldName} (${portNum}) 小于 1024，在 Windows 系统上可能需要管理员权限。`
-      );
-    }
-  }
-
-  /**
-   * 获取错误列表
-   * @returns {Array}
-   */
   getErrors() {
     return this.errors;
   }
-
-  /**
-   * 获取警告列表
-   * @returns {Array}
-   */
   getWarnings() {
     return this.warnings;
   }
-
-  /**
-   * 是否有错误
-   * @returns {boolean}
-   */
   hasErrors() {
     return this.errors.length > 0;
   }
-
-  /**
-   * 是否有警告
-   * @returns {boolean}
-   */
   hasWarnings() {
     return this.warnings.length > 0;
   }
 }
 
-/**
- * 验证配置（便捷方法）
- * @param {Object} config - 配置对象
- * @returns {Object} 验证后的配置
- */
-function validateConfig(config) {
-  const validator = new ConfigValidator();
-  return validator.validate(config);
-}
-
-module.exports = {
-  ConfigValidator,
-  validateConfig
-};
+const validateConfig = (config) => new ConfigValidator().validate(config);
+module.exports = { ConfigValidator, validateConfig, assertConfigObject, parsePort };

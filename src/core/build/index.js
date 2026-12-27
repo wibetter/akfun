@@ -8,7 +8,7 @@ function build(type, akfunConfig, consoleTag, callback) {
   const config = require('../config')(akfunConfig);
   const isLibrary = type === 'lib';
   const options = isLibrary ? config.build2lib : config.build;
-  const webpackConfig = getCurWebpackConfig(isLibrary ? 'lib' : 'build', config);
+  const webpackConfig = getCurWebpackConfig.fromProject(isLibrary ? 'lib' : 'build', config);
   const compile = require('../../adapters/webpack/build');
   return compile(webpackConfig, options, consoleTag || params.curConsoleTag, callback);
 }

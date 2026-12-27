@@ -51,11 +51,12 @@ try {
 
 ### 1. 必需字段
 
-确保关键配置节点存在：
+构建时先合并默认值，再对实际配置进行校验。单独调用 `validateConfig` 时可以只传需要检查的字段。以下节点必须是对象。
 
 - `dev` — 开发配置
 - `build` — 构建配置
 - `webpack` — Webpack 配置
+- `build2lib`、`build2esm`、`build2node` — 各自的库构建选项
 
 ### 2. 类型检查
 
@@ -63,7 +64,7 @@ try {
 
 | 配置项 | 期望类型 |
 |--------|---------|
-| `dev.port` | `number` |
+| `dev.port` | 整数或仅含数字的字符串 |
 | `dev.autoOpenBrowser` | `boolean` |
 | `dev.https` | `boolean` |
 | `build.productionSourceMap` | `boolean` |
