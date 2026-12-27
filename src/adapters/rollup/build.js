@@ -1,3 +1,5 @@
+const { inputPath } = require('./paths');
+const { resolve } = require('../../core/context');
 const ora = require('ora');
 const rollup = require('rollup');
 const protectInputs = require('./protectInputs');
@@ -42,7 +44,7 @@ module.exports = function (config, envConfig, _rollupConfig, consoleTag) {
   const buildFormat = envConfig.format || 'esm';
   const compress = envConfig.compress ?? true; // 是否压缩代码
   if (envConfig && envConfig.input) {
-    curRollupConfig.input = envConfig.input;
+    curRollupConfig.input = inputPath(envConfig.input);
   }
 
   // 处理 externals，用户手动添加要剔除的依赖
@@ -74,6 +76,8 @@ module.exports = function (config, envConfig, _rollupConfig, consoleTag) {
     if (compress && !notCompressed) {
       if (!plugins.some((plugin) => plugin?.name === 'terser')) plugins.push(terser());
     }
+    if (output.dir) output.dir = resolve(output.dir);
+    if (output.file) output.file = resolve(output.file);
     return { ...output, plugins: [...plugins, protectInputs] };
   }
   curRollupConfig.output = isArray(curRollupConfig.output)

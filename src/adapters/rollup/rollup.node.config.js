@@ -1,4 +1,4 @@
-// rollup.config.js
+const { externalOptions } = require('./paths');
 const { nodeResolve } = require('@rollup/plugin-node-resolve'); // 支持node中的文件导入
 const typescript = require('@rollup/plugin-typescript'); // 支持ts
 const commonjs = require('@rollup/plugin-commonjs'); // 识别cmd模块
@@ -53,9 +53,11 @@ module.exports = function (curConfig, curEnvConfig) {
         )
       }),
       nodeExternals({
+        ...externalOptions(),
         include: curEnvConfig.excludeList || []
       }),
       nodeResolve({
+        rootDir: resolveToCurrentRoot('.'),
         extensions: curWebpackConfig.resolve.extensions
       }),
       buildType === 'ts'

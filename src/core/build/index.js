@@ -9,7 +9,6 @@ function build(type, akfunConfig, consoleTag, callback) {
   const isLibrary = type === 'lib';
   const options = isLibrary ? config.build2lib : config.build;
   const webpackConfig = getCurWebpackConfig(isLibrary ? 'lib' : 'build', config);
-  if (!process.NODE_ENV) process.NODE_ENV = options.NODE_ENV;
   const compile = require('../../adapters/webpack/build');
   return compile(webpackConfig, options, consoleTag || params.curConsoleTag, callback);
 }

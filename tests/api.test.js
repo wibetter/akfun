@@ -8,6 +8,7 @@ const { pathToFileURL } = require('node:url');
 test('包根入口保留 Node API，读取工具函数不会加载项目配置和编译器', () => {
   const api = require('..');
   const functions = [
+    'createProject',
     'dev',
     'build',
     'build2esm',

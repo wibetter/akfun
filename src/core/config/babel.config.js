@@ -1,3 +1,4 @@
+const { currentRoot } = require('../context');
 // 每次构建独立创建配置。内置插件从 AKFun 解析，用户插件仍从项目解析。
 module.exports = function createBabelConfig({ jsxRuntime = 'classic', babelPlugins } = {}) {
   const plugins = [
@@ -18,6 +19,7 @@ module.exports = function createBabelConfig({ jsxRuntime = 'classic', babelPlugi
   if (typeof babelPlugins === 'function') babelPlugins(plugins);
 
   return {
+    cwd: currentRoot(),
     presets: [
       [require.resolve('@babel/preset-env'), { loose: true, modules: false }],
       [require.resolve('@babel/preset-react'), { runtime: jsxRuntime }],

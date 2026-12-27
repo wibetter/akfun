@@ -1,21 +1,12 @@
-/**
- * 配置入口文件
- * 统一加载和管理 AKFun 配置
- */
-// 使用新的配置管理器
-const configManager = require('./ConfigManager');
+const { ConfigManager } = require('./ConfigManager');
+const { currentContext } = require('../context');
 
-// 导出合并后的配置（向后兼容）
-module.exports = (akfunConfig) => {
-  if (!akfunConfig) {
-    // 自动加载用户配置文件
-    configManager.autoLoadConfig();
-  }
-  // 合并配置
-  const mergedConfig = configManager.mergeConfig(akfunConfig);
-
-  // 校验当前项目配置
-  configManager.validateConfig();
-
-  return mergedConfig;
+module.exports = function getProjectConfig(akfunConfig) {
+  const context = currentContext();
+  const manager = new ConfigManager(context.root);
+  context.manager = manager;
+  if (!akfunConfig) manager.autoLoadConfig();
+  const config = manager.mergeConfig(akfunConfig);
+  manager.validateConfig();
+  return config;
 };

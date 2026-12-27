@@ -1,5 +1,5 @@
 const { catchCurPackageJson } = require('.');
-const getConfigObj = require('../../shared/getConfigObj');
+const fs = require('node:fs');
 
 let consoleTag = '[akfun]';
 
@@ -9,7 +9,10 @@ function setConsoleTag(newText) {
 
 // 仅在创建构建配置时读取调用项目的信息。
 function getBuildBanner() {
-  const currentPackage = getConfigObj(catchCurPackageJson());
+  const file = catchCurPackageJson();
+  const currentPackage = fs.existsSync(file)
+    ? JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+    : {};
   return [
     `${currentPackage.name} v${currentPackage.version}`,
     `author: ${currentPackage.author}`,

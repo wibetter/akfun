@@ -22,15 +22,6 @@ module.exports = function (akfunConfig, _consoleTag, callbackFunc) {
   // 检查当前npm版本号是否匹配
   checkVersion();
   const spinner = ora(`${consoleTag}开启调试模式...`).start();
-  /**
-   * 如果 Node 的环境无法判断当前是 dev / product 环境
-   * 使用 curEnvConfig.NODE_ENV 作为当前的环境
-   */
-  if (!process.NODE_ENV) {
-    process.NODE_ENV = curEnvConfig.NODE_ENV;
-    // 此时process.NODE_ENV = ‘development’;
-  }
-
   // default port where dev server listens for incoming traffic
   // 如果没有指定运行端口，使用 curEnvConfig.port 作为运行端口
   const port = process.env.PORT || curEnvConfig.port;

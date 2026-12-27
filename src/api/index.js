@@ -1,6 +1,6 @@
 // 包根入口。读取工具函数时无需加载编译器、用户配置或云存储 SDK。
 const { build, build2esm, build2node, inspect } = require('../core/build');
-const { resolve } = require('../core/context');
+const { createContext, resolve } = require('../core/context');
 const getCurWebpackConfig = require('../adapters/webpack/getCurWebpackConfig');
 const { validateConfig } = require('../core/config/configValidator');
 const gitClone = require('../scaffold/gitClone');
@@ -12,7 +12,30 @@ function dev(akfunConfig, consoleTag, callback) {
   return require('../dev')(akfunConfig, consoleTag, callback);
 }
 
+// 绑定根目录和异步调用链，不需要改变 Node 宿主的工作目录。
+function createProject(root) {
+  const context = createContext(root);
+  const project = {
+    root: context.root,
+    resolve: context.resolve,
+    run: context.run,
+    configManager: require('../core/config/ConfigManager').forProject(context)
+  };
+  for (const [name, fn] of Object.entries({
+    dev,
+    build,
+    build2esm,
+    build2node,
+    inspect,
+    getCurWebpackConfig
+  })) {
+    project[name] = (...args) => context.run(fn, ...args);
+  }
+  return project;
+}
+
 module.exports = {
+  createProject,
   dev,
   build,
   build2esm,

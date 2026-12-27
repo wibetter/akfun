@@ -8,6 +8,20 @@ ConfigManager 是 AKFun 配置管理系统的核心类，提供配置的加载�
 const { configManager } = require('akfun')
 ```
 
+## 独立项目上下文
+
+在同一个进程中处理多个项目时，使用 `createProject(root)`。它绑定项目路径，不需要修改 `process.cwd()`。构建、开发服务、配置查询与导出均可从项目实例调用。
+
+```js
+const { createProject } = require('akfun')
+const app = createProject('./app')
+const lib = createProject('./library')
+const config = app.getCurWebpackConfig('dev')
+console.log(config.context, lib.resolve('dist'))
+```
+
+每次任务重新加载配置和默认路径。`app.configManager` 用于查看该项目最近加载的配置。需要在异步回调中使用包根入口的路径方法时，可使用 `app.run(async () => { /* ... */ })`。用户配置文件内的相对路径建议通过 `__dirname` 解析，第三方脚本直接访问 `process.cwd()` 仍会读到宿主目录。
+
 ## 配置加载
 
 ### loadUserConfig(configPath)

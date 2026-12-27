@@ -7,9 +7,13 @@ const fs = require('fs');
 const chalk = require('chalk');
 const deepMergeConfig = require('../../shared/deepMergeConfig');
 
+const { currentContext, currentRoot } = require('../context');
+const createDefaults = require('./default.config');
+
 class ConfigManager {
-  constructor() {
-    this.defaultConfig = require('./default.config');
+  constructor(root = currentRoot()) {
+    this.root = fs.realpathSync(root);
+    this.defaultConfig = createDefaults(this.root);
     this.userConfig = null;
     this.mergedConfig = null;
     this.configPath = null;
@@ -21,11 +25,12 @@ class ConfigManager {
    * @returns {Object|null} 用户配置对象，如果不存在则返回 null
    */
   loadUserConfig(configPath) {
+    this.reset();
     try {
       // 支持相对路径和绝对路径
       const resolvedPath = path.isAbsolute(configPath)
         ? configPath
-        : path.resolve(process.cwd(), configPath);
+        : path.resolve(this.root, configPath);
 
       this.configPath = resolvedPath;
 
@@ -61,8 +66,9 @@ class ConfigManager {
   autoLoadConfig(
     configFiles = ['akfun.config.js', 'akfun.config.json', '.akfunrc.js', '.akfunrc.json']
   ) {
+    this.reset();
     for (const configFile of configFiles) {
-      const configPath = path.resolve(process.cwd(), configFile);
+      const configPath = path.resolve(this.root, configFile);
       if (fs.existsSync(configPath)) {
         return this.loadUserConfig(configPath);
       }
@@ -295,11 +301,10 @@ class ConfigManager {
       this.mergeConfig();
     }
 
-    const fs = require('fs');
     const output = JSON.stringify(this.mergedConfig, null, 2);
 
     try {
-      fs.writeFileSync(outputPath, output, 'utf-8');
+      fs.writeFileSync(path.resolve(this.root, outputPath), output, 'utf-8');
       console.log(chalk.green(`✓ 配置已导出到: ${outputPath}`));
     } catch (error) {
       console.error(chalk.red(`❌ 配置导出失败: ${error.message}`));
@@ -307,10 +312,25 @@ class ConfigManager {
   }
 }
 
-// 导出单例实例
-const configManager = new ConfigManager();
+// 兼容解构保存的 configManager。方法调用时访问所属项目最近一次加载的状态。
+function view(getContext) {
+  const api = Object.create(ConfigManager.prototype);
+  function instance() {
+    const context = getContext();
+    return (context.manager ??= new ConfigManager(context.root));
+  }
+  for (const key of ['root', 'defaultConfig', 'userConfig', 'mergedConfig', 'configPath']) {
+    Object.defineProperty(api, key, {
+      enumerable: true,
+      get: () => instance()[key],
+      set: (value) => {
+        instance()[key] = value;
+      }
+    });
+  }
+  api.ConfigManager = ConfigManager;
+  return api;
+}
 
-// 也导出类，方便测试
-configManager.ConfigManager = ConfigManager;
-
-module.exports = configManager;
+module.exports = view(currentContext);
+module.exports.forProject = (context) => view(() => context);

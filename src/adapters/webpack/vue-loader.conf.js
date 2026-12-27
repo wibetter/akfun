@@ -1,6 +1,7 @@
+const { currentRoot } = require('../../core/context');
 // 使用项目实际安装的 Vue 版本。Vue 2 的旧编译器只在对应项目中安装。
 module.exports = function getVueLoader() {
-  const paths = [process.cwd()];
+  const paths = [currentRoot()];
   let version;
   try {
     version = require(require.resolve('vue/package.json', { paths })).version;

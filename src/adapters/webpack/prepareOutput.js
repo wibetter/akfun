@@ -1,3 +1,4 @@
+const { currentRoot } = require('../../core/context');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -21,7 +22,7 @@ module.exports = function prepareOutput(config, env) {
 
   const { output } = config;
   const dir = path.resolve(output.path);
-  const project = fs.realpathSync(process.cwd());
+  const project = currentRoot();
   const realDir = realPath(dir);
   if (contains(realDir, project) || contains(realPath(path.join(project, 'src')), realDir)) {
     throw new Error(`构建输出目录与项目或源码目录重叠 ${dir}`);

@@ -7,7 +7,7 @@ const ProgressBarPlugin = require('progress-bar-webpack-plugin');
 const ESLintPlugin = require('eslint-webpack-plugin');
 const utils = require('./loaderUtils');
 const getVueLoader = require('./vue-loader.conf');
-const { resolveToCurrentRoot } = require('../../core/context');
+const { currentRoot, resolveToCurrentRoot } = require('../../core/context');
 const getProjectDir = require('../../core/context/getProjectDir');
 const getProjectConfig = require('../../core/config'); // 用于获取当前项目配置文件
 const createBabelConfig = require('../../core/config/babel.config'); // Babel的配置文件
@@ -36,6 +36,7 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
   const cacheDirectory = resolveToCurrentRoot('./node_modules/.cache/webpack');
 
   const webpackConfig = {
+    context: currentRoot(),
     // Webpack 5 持久化缓存配置
     cache: {
       type: 'filesystem',
@@ -240,8 +241,12 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
     ? [
         nodeExternals({
           importType: 'commonjs',
-          additionalModuleDirs:
-            curEnvConfig.additionalModuleDirs || curWebpackConfig.additionalModuleDirs || [],
+          modulesDir: resolveToCurrentRoot('node_modules'),
+          additionalModuleDirs: (
+            curEnvConfig.additionalModuleDirs ||
+            curWebpackConfig.additionalModuleDirs ||
+            []
+          ).map(resolveToCurrentRoot),
           allowlist: allowList || []
         })
       ].concat(externals)
@@ -273,7 +278,7 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
       // 如果是数组则自动获取最后一个文件地址
       entryFilePath = entryFilePath[entryFilePath.length - 1];
     }
-    if (!fs.existsSync(entryFilePath)) {
+    if (!fs.existsSync(resolveToCurrentRoot(entryFilePath))) {
       // 如果仅有的构建入口文件不存在，则自动从'./src/pages/'中获取入口文件
       const curJsEntries = getJsEntries();
       webpackConfig.entry = curJsEntries ? curJsEntries : webpackConfig.entry;
@@ -283,6 +288,7 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
   if (config.settings.enableESLint) {
     webpackConfig.plugins.push(
       new ESLintPlugin({
+        context: currentRoot(),
         extensions: ['js', 'jsx', 'ts', 'tsx', 'vue'],
         cache: true,
         cacheLocation: resolveToCurrentRoot('node_modules/.cache/eslint/.eslintcache'),
@@ -314,6 +320,7 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
   if (config.settings.enableStyleLint) {
     webpackConfig.plugins.push(
       new StyleLintPlugin({
+        context: currentRoot(),
         files: 'src/**/*.{css,scss,sass,vue}',
         cache: true,
         cacheLocation: resolveToCurrentRoot('node_modules/.cache/stylelint/.stylelintcache'),

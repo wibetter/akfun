@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { resolve } = require('../../../core/context');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { isArray } = require('../../../shared/typeof');
 
@@ -15,7 +16,7 @@ module.exports = function (entryConfig, curDefaultHtmlTemplate) {
         filePath = filePath[filePath.length - 1]; // 以最后一个文件对应的html为页面模板
       }
       if (filePath) {
-        const htmlPath = filePath.replace(/\.[tj]sx?$/, '.html');
+        const htmlPath = resolve(filePath.replace(/\.[tj]sx?$/, '.html'));
         if (fs.existsSync(htmlPath)) {
           curPageTemplate = htmlPath;
         }

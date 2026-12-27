@@ -1,4 +1,4 @@
-// rollup.config.js
+const { externalOptions } = require('./paths');
 const { babel } = require('@rollup/plugin-babel');
 const { nodeResolve } = require('@rollup/plugin-node-resolve'); // 支持node中的文件导入
 const jsx = require('rollup-plugin-jsx'); // 用于处理jsx
@@ -75,6 +75,7 @@ module.exports = function (curConfig, curEnvConfig) {
        * 设置打包中应该排除的依赖
        */
       nodeExternals({
+        ...externalOptions(),
         include: curEnvConfig.excludeList || []
         // exclude: ['./**', '../**'], // 排除所有相对路径模块
         // deps: true, // 只标记 node_modules 中的依赖
@@ -88,6 +89,7 @@ module.exports = function (curConfig, curEnvConfig) {
        * 如果不配置此插件，Rollup 默认只识别 .js 和 .mjs 文件
        */
       nodeResolve({
+        rootDir: resolveToCurrentRoot('.'),
         extensions: curConfig.webpack.resolve.extensions
       }),
       buildType === 'ts'
