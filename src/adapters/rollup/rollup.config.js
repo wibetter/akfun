@@ -130,7 +130,7 @@ module.exports = function (curConfig, curEnvConfig) {
       }),
       json()
     ],
-    output: [
+    output: curEnvConfig.output || [
       {
         file: resolveToCurrentDist(`${curFileName}.${buildFormat}.js`, curEnvConfig.outDir),
         format: buildFormat,

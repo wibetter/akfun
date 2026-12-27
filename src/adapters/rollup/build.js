@@ -43,7 +43,15 @@ async function rollupBuildFunc(envConfig, warnings) {
 module.exports = async function (config, envConfig, _rollupConfig, consoleTag, warnings, outputs) {
   const curRollupConfig = _rollupConfig;
   const curWebpackConfig = config.webpack;
-  const buildFormat = envConfig.format || 'esm';
+  const buildFormat = [
+    ...new Set(
+      []
+        .concat(curRollupConfig.output)
+        .map(({ format = 'es' }) =>
+          ['es', 'module'].includes(format) ? 'esm' : format === 'commonjs' ? 'cjs' : format
+        )
+    )
+  ].join('/');
   const compress = envConfig.compress ?? true; // 是否压缩代码
   if (envConfig && envConfig.input) {
     curRollupConfig.input = inputPath(envConfig.input);
@@ -69,9 +77,7 @@ module.exports = async function (config, envConfig, _rollupConfig, consoleTag, w
   // 添加到 rollup 配置中（rollup 使用 external 而不是 externals）
   curRollupConfig.external = externals;
 
-  if (envConfig && envConfig.output) {
-    curRollupConfig.output = envConfig.output;
-  }
+  const chunks = new Set();
   // 在输出阶段统一添加 terser，避免默认压缩产物重复压缩或把内部标记传给 Rollup。
   function configureOutput({ notCompressed, ...output }) {
     const plugins = [].concat(output.plugins || []);
@@ -85,7 +91,14 @@ module.exports = async function (config, envConfig, _rollupConfig, consoleTag, w
       generateBundle: {
         order: 'post',
         handler(options, bundle) {
-          return outputs.prepare(options.dir || path.dirname(options.file), Object.keys(bundle));
+          const dir = options.dir || path.dirname(options.file);
+          for (const chunk of Object.values(bundle)) {
+            if (chunk.type !== 'chunk') continue;
+            const file = path.resolve(dir, chunk.fileName);
+            if (chunks.has(file)) this.error(`多个 Rollup 输出会覆盖同一模块 ${file}`);
+            chunks.add(file);
+          }
+          return outputs.prepare(dir, Object.keys(bundle));
         }
       }
     };

@@ -202,9 +202,30 @@ module.exports = {
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
-| `input` | `string` | — | 入口文件路径，构建的起点 |
-| `type` | `string` | `ts` | JavaScript 项目设置为 `js`，默认按源模块名称输出 |
-| `outDir` | `string` | `dist` | 请使用与源码及其他构建目标分开的目录 |
+| `input` | 字符串、数组或对象 | `./src/main.js` | 入口路径或具名入口 |
+| `type` | 字符串 | `ts` | JavaScript 项目可用 `js` |
+| `outDir` | 字符串 | `dist` | 输出目录，相对于项目根目录解析 |
+| `format` | 字符串 | `cjs` | 支持 `cjs` 和 `esm` 等 Rollup 格式，显式 `.mjs` 文件在未指定格式时会选择 ESM |
+| `fileName` | 字符串 | 按源模块名称 | 仅重命名入口，多入口时必须包含 `[name]` |
+| `preserveModules` | 布尔值 | `true` | 保留模块结构。高级 `output` 配置仍按 Rollup 的默认值合并模块，可显式启用保留 |
+| `output` | 对象或数组 | 自动生成 | 优先采用各项的 `format`、`file` 或 `entryFileNames`。多个输出不能写入同名模块 |
+
+普通 CommonJS 项目仍将 `main.js` 输出为 `dist/main.js`。设置 `fileName: 'index'` 后输出为 `dist/index.js`。在声明了 `"type": "module"` 的包中，CommonJS 默认使用 `.cjs`。指定 `format: 'esm'` 和 `fileName: 'index'` 时，在模块包中使用 `.js`，其他情况下使用 `.mjs`。显式扩展名与格式冲突会阻止写入。
+
+要用同一次构建发布两种格式，可配置下面的 `build2node`，并将项目的 `exports.import` 和 `exports.require` 分别指向这两个文件。
+
+```javascript
+module.exports = {
+  build2node: {
+    input: './src/main.js',
+    type: 'js',
+    output: [
+      { file: 'dist/index.mjs', format: 'esm' },
+      { file: 'dist/index.cjs', format: 'cjs' }
+    ]
+  }
+}
+```
 
 ### 使用场景
 

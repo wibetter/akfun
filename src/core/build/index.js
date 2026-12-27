@@ -36,7 +36,6 @@ function run(target, input, tag, callback) {
             target === 'build2node'
               ? require('../../adapters/rollup/rollup.node.config')
               : require('../../adapters/rollup/rollup.config');
-          options.format ||= target === 'build2node' ? 'cjs' : 'esm';
           files = await require('../../adapters/rollup/build')(
             config,
             options,
