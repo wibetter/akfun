@@ -220,7 +220,7 @@ module.exports = {
 
 ## 环境变量替换
 
-基于 [params-replace-loader](https://www.npmjs.com/package/params-replace-loader) 实现多环境参数的批量替换。你可以在代码中使用占位符，构建时会自动替换为对应环境的实际值。
+在 JS、TS、JSX、TSX、Vue、CSS 和 HTML 中使用占位符，Webpack 在构建时替换为对应环境的实际值。键仍按全局正则表达式匹配，值遵循 `String.replace` 的捕获组语义。替换过的内容会进入前端产物，请避免写入私钥或令牌。
 
 ```javascript
 module.exports = {
@@ -255,9 +255,11 @@ const apiBase = 'http://localhost:1024'
 const apiBase = '/'
 ```
 
-::: tip
-`common` 中的参数在所有环境中都会生效。`local` 对应 `akfun dev`，`online` 对应 `akfun build`。你可以根据需要添加更多环境（如 `test`、`staging` 等）。
-:::
+在命令行运行 `akfun dev --env local` 或 `akfun build --env=online`。也可以在配置或 Node API 中传入 `env: 'preview'`。选择环境时优先采用当前场景的 `env`，其次为顶层 `env`，最后读取命令行。所有环境都先继承 `common`，指定环境的同名参数会覆盖通用值。未选择环境时只应用 `common`。
+
+### 持久化缓存
+
+替换表在生成配置时确定。缓存会区分项目、构建模式、环境、参数值、别名、Babel 选项和工具版本。AKFun 与 TypeScript 项目配置文件也会纳入构建依赖。含运行时函数的替换值、Babel 插件或自定义规则可能读取不可见的外部状态，默认仅使用内存缓存。如需跨进程缓存这些配置，可以指定 `webpack.cacheVersion` 并在外部输入变化时更新该值。
 
 ## TypeScript 类型检查与声明
 

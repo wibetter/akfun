@@ -12,6 +12,7 @@ const getProjectDir = require('../../core/context/getProjectDir');
 const getProjectConfig = require('../../core/config'); // 用于获取当前项目配置文件
 const createBabelConfig = require('../../core/config/babel.config'); // Babel的配置文件
 const { getBuildBanner } = require('../../core/context/akfunParams');
+const { cacheOptions } = require('./cache');
 const { normalize } = require('./entries');
 const { isArray, isObject } = require('../../shared/typeof');
 
@@ -33,21 +34,17 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
   const vue = getVueLoader();
   const tsconfig = typescript.configFile(config, buildMode);
 
-  // 获取缓存目录路径
-  const cacheDirectory = resolveToCurrentRoot('./node_modules/.cache/webpack');
+  const { cache, babelCache, rules } = cacheOptions(
+    config,
+    curEnvConfig,
+    buildMode,
+    curBabelConfig,
+    tsconfig
+  );
 
   const webpackConfig = {
     context: currentRoot(),
-    // Webpack 5 持久化缓存配置
-    cache: {
-      type: 'filesystem',
-      cacheDirectory: cacheDirectory,
-      buildDependencies: {
-        config: [__filename] // 当配置文件改变时，使缓存失效
-      },
-      name: `${curEnvConfig.NODE_ENV || 'development'}--${buildMode}-cache`,
-      compression: 'gzip' // 使用 gzip 压缩缓存文件以节省磁盘空间
-    },
+    cache,
     stats: {
       // cachedModules: false,
       // providedExports: true,
@@ -89,10 +86,7 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
               loader: 'babel-loader',
               options: {
                 ...curBabelConfig,
-                // Babel 缓存配置
-                cacheDirectory: true, // 启用缓存
-                cacheCompression: false, // 不压缩缓存文件以提升性能
-                cacheIdentifier: `${curEnvConfig.NODE_ENV || 'development'}--${buildMode}-babel`
+                ...babelCache
               }
             },
             ...(tsconfig
@@ -125,10 +119,7 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
               loader: 'babel-loader',
               options: {
                 ...curBabelConfig,
-                // Babel 缓存配置
-                cacheDirectory: true, // 启用缓存
-                cacheCompression: false, // 不压缩缓存文件以提升性能
-                cacheIdentifier: `${curEnvConfig.NODE_ENV || 'development'}--${buildMode}-babel`
+                ...babelCache
               }
             }
           ],
@@ -188,10 +179,9 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
         },
         {
           test: /\.(js|ts|tsx|jsx|vue|css|html)$/,
-          loader: 'params-replace-loader',
-          // exclude: [/node_modules/, resolve('src/mock/data')], // 排除不需要进行校验的文件夹
-          include: curProjectDir, // [resolve('src')],
-          options: config.envParams
+          loader: require.resolve('./loaders/replaceParams'),
+          include: curProjectDir,
+          options: { rules }
         },
         {
           test: /\.(html)$/,

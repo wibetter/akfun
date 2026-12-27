@@ -45,6 +45,8 @@ class ConfigValidator {
     }
     for (const name of ['webpack', 'dev', 'build', 'build2lib'])
       this.fields(config[name], name, ['fallbackToPages'], 'boolean');
+    if (config.env !== undefined && typeof config.env !== 'string')
+      this.errors.push('env 必须是字符串');
     const { settings, webpack, dev } = config;
     this.fields(
       settings,
@@ -114,7 +116,7 @@ class ConfigValidator {
       this.fields(
         section,
         name,
-        ['NODE_ENV', 'assetsRoot', 'assetsPublicPath', 'assetsSubDirectory'],
+        ['env', 'NODE_ENV', 'assetsRoot', 'assetsPublicPath', 'assetsSubDirectory'],
         'string'
       );
       this.fields(

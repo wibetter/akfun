@@ -31,7 +31,7 @@ AKFun 是一个基于 Webpack 与 Rollup 的多场景前端打包工具，支持
 - **多种构建类型**: 本地开发（含热更新/代理）、生产构建、库构建（UMD/ESM）、Node 模块构建
 - **灵活可配**: 支持入口、别名、代理、公共样式注入、ESLint/StyleLint、Babel/Loader/Plugin 扩展等配置
 - **样式与规范**: 集成 Autoprefixer、Sass、PostCSS、ESLint、StyleLint
-- **参数替换**: 支持基于 [params-replace-loader](https://www.npmjs.com/package/params-replace-loader) 的环境变量批量替换
+- **参数替换**: 支持按环境批量替换占位符和持久化缓存
 - **模板支持**: 内置 React 19、React 19 + TypeScript、Vue 3 和 JavaScript 库模板
 - **内置缓存机制**: 内置缓存机制，提升二次构建速度
 
@@ -264,9 +264,7 @@ module.exports = {
 
 #### 8. 环境变量替换
 
-基于 [params-replace-loader](https://www.npmjs.com/package/params-replace-loader) 实现环境变量批量替换：
-
-> 详情参考 [params-replace-loader 使用文档](https://www.npmjs.com/package/params-replace-loader)
+通过 `akfun dev --env local` 或 `akfun build --env=online` 选择参数表。未选择环境时只应用 `common`。详见[环境变量替换与缓存](docs/config/basic.md#环境变量替换)。
 
 ```javascript
 module.exports = {
@@ -472,4 +470,3 @@ module.exports = {
 
 - [Webpack 官方文档](https://webpack.js.org/)
 - [Rollup 官方文档](https://rollupjs.org/)
-- [params-replace-loader](https://www.npmjs.com/package/params-replace-loader)

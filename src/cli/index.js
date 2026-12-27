@@ -22,6 +22,7 @@ console.log(chalk.green(bigTip));
 console.log(chalk.green(`当前版本：v${akfunPackage.version}.\n`));
 
 yargs
+  .option('env', { type: 'string', requiresArg: true, description: '选择 envParams 中的替换环境' })
   .command(
     'init',
     '创建一个项目',

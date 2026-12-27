@@ -119,7 +119,6 @@
     "mini-css-extract-plugin": "^2.10.2",
     "open": "^8.4.2",
     "ora": "^4.1.1",
-    "params-replace-loader": "^1.1.8",
     "postcss": "^8.5.35",
     "postcss-html": "^2.0.1",
     "postcss-loader": "^8.2.2",
