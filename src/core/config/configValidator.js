@@ -39,6 +39,10 @@ class ConfigValidator {
     for (const key of sections) {
       if (config[key] !== undefined && !record(config[key])) this.errors.push(`${key} 必须是对象`);
     }
+    for (const name of ['webpack', 'dev', 'build', 'build2lib', 'build2esm', 'build2node']) {
+      this.fields(config[name], name, ['typeCheck', 'createDeclaration'], 'boolean');
+      this.fields(config[name], name, ['declarationDir', 'tsconfig'], 'string');
+    }
     const { settings, webpack, dev } = config;
     this.fields(
       settings,
@@ -49,7 +53,7 @@ class ConfigValidator {
     if (webpack) {
       this.fields(webpack, 'webpack', ['moduleRules', 'plugins', 'sassResources'], 'array');
       this.fields(webpack, 'webpack', ['resolve'], 'object');
-      this.fields(webpack, 'webpack', ['createDeclaration', 'ignoreNodeModules'], 'boolean');
+      this.fields(webpack, 'webpack', ['ignoreNodeModules'], 'boolean');
       this.entry(webpack.entry, 'webpack.entry');
       const { resolve, externals, babelPlugins } = webpack;
       if (resolve) {

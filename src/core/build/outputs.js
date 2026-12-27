@@ -88,10 +88,11 @@ class Outputs {
     this.before.set(file, copy);
   }
 
-  async prepare(directory, names, clean = false) {
+  async prepare(directory, names, clean = false, target = this.target) {
     await (this.ready ??= this.acquire());
     const root = realPath(directory);
-    this.clean.set(root, clean);
+    if (!this.clean.has(target)) this.clean.set(target, new Map());
+    this.clean.get(target).set(root, clean);
     for (const name of names) {
       const file = path.resolve(root, name);
       if (
@@ -102,14 +103,14 @@ class Outputs {
       ) {
         throw new Error(`产物超出输出目录或路径含有符号链接 ${file}`);
       }
-      const owner = this.previous.get(file);
-      if (owner && owner.target !== this.target && fs.existsSync(file)) {
+      const owner = this.current.get(file) || this.previous.get(file);
+      if (owner && owner.target !== target && fs.existsSync(file)) {
         throw new Error(
-          `${this.target} 的产物与 ${owner.target} 冲突，请为目标指定不同的文件名或目录 ${file}`
+          `${target} 的产物与 ${owner.target} 冲突，请为目标指定不同的文件名或目录 ${file}`
         );
       }
       this.backup(file);
-      this.current.set(file, { file, root, target: this.target });
+      this.current.set(file, { file, root, target });
     }
   }
 
@@ -121,9 +122,9 @@ class Outputs {
         this.previous.delete(file);
         continue;
       }
-      if (target !== this.target || !this.clean.has(root) || !contains(root, file)) continue;
+      if (!this.clean.get(target)?.has(root) || !contains(root, file)) continue;
       const relative = path.relative(root, file).split(path.sep).join('/');
-      if (shouldKeep(this.clean.get(root), relative)) continue;
+      if (shouldKeep(this.clean.get(target).get(root), relative)) continue;
       // 只回收本目标上次写入、内容未被用户改动的文件。
       if (realPath(file) === file && fs.lstatSync(file).isFile() && digest(file) === hash) {
         this.backup(file);

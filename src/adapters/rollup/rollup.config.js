@@ -2,7 +2,7 @@ const { externalOptions } = require('./paths');
 const { babel } = require('@rollup/plugin-babel');
 const { nodeResolve } = require('@rollup/plugin-node-resolve'); // 支持node中的文件导入
 const jsx = require('rollup-plugin-jsx'); // 用于处理jsx
-const typescript = require('@rollup/plugin-typescript'); // 支持ts
+const transpile = require('./typescript');
 const commonjs = require('@rollup/plugin-commonjs'); // 识别cmd模块
 const vue = require('rollup-plugin-vue');
 const json = require('@rollup/plugin-json'); // 识别json类型文件
@@ -92,15 +92,7 @@ module.exports = function (curConfig, curEnvConfig) {
         rootDir: resolveToCurrentRoot('.'),
         extensions: curConfig.webpack.resolve.extensions
       }),
-      buildType === 'ts'
-        ? typescript({
-            // 是否生成声明文件（默认 false）
-            declaration: curEnvConfig.declaration ?? false,
-            ...(curEnvConfig.declaration && {
-              declarationDir: curEnvConfig.declarationDir || './dist/types'
-            })
-          })
-        : undefined,
+      buildType === 'ts' ? transpile(curConfig, 'build2esm') : undefined,
       babel({
         extensions: ['.js', '.jsx', '.ts', '.tsx'],
         babelHelpers: 'runtime',

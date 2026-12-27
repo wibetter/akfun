@@ -15,6 +15,8 @@ function run(target, input, tag, callback) {
       const options = config[target];
       if (!options) throw new Error(`请在 akfun 配置中提供 ${target} 配置`);
       const label = tag || params.curConsoleTag;
+      const typescript = require('./typescript');
+      const declarations = typescript.check(config, target);
       let files;
       const outputs = new Outputs(target);
       try {
@@ -44,6 +46,7 @@ function run(target, input, tag, callback) {
             outputs
           );
         }
+        files.push(...(await typescript.writeDeclarations(declarations, outputs)));
         outputs.commit();
       } finally {
         outputs.close();

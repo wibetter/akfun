@@ -1,6 +1,6 @@
 const { externalOptions } = require('./paths');
 const { nodeResolve } = require('@rollup/plugin-node-resolve'); // 支持node中的文件导入
-const typescript = require('@rollup/plugin-typescript'); // 支持ts
+const transpile = require('./typescript');
 const commonjs = require('@rollup/plugin-commonjs'); // 识别cmd模块
 const json = require('@rollup/plugin-json'); // 识别json类型文件
 const alias = require('@rollup/plugin-alias'); // 简写配置
@@ -60,15 +60,7 @@ module.exports = function (curConfig, curEnvConfig) {
         rootDir: resolveToCurrentRoot('.'),
         extensions: curWebpackConfig.resolve.extensions
       }),
-      buildType === 'ts'
-        ? typescript({
-            // 是否生成声明文件（默认 false）
-            declaration: curEnvConfig.declaration ?? false,
-            ...(curEnvConfig.declaration && {
-              declarationDir: curEnvConfig.declarationDir || './dist/types'
-            })
-          })
-        : undefined,
+      buildType === 'ts' ? transpile(curConfig, 'build2node') : undefined,
       commonjs({
         transformMixedEsModules: true, // 转换混合的 ES 模块和 CommonJS 模块
         strictRequires: true, // 严格模式处理 require，确保所有 require 都被正确处理

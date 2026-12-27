@@ -8,6 +8,7 @@ const ESLintPlugin = require('eslint-webpack-plugin');
 const utils = require('./loaderUtils');
 const getVueLoader = require('./vue-loader.conf');
 const { currentRoot, resolveToCurrentRoot } = require('../../core/context');
+const typescript = require('../../core/build/typescript');
 const getProjectDir = require('../../core/context/getProjectDir');
 const getProjectConfig = require('../../core/config'); // 用于获取当前项目配置文件
 const createBabelConfig = require('../../core/config/babel.config'); // Babel的配置文件
@@ -31,6 +32,7 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
 
   const curBabelConfig = createBabelConfig(curWebpackConfig);
   const vue = getVueLoader();
+  const tsconfig = typescript.configFile(config, buildMode);
 
   // 获取缓存目录路径
   const cacheDirectory = resolveToCurrentRoot('./node_modules/.cache/webpack');
@@ -94,19 +96,25 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
                 cacheIdentifier: `${curEnvConfig.NODE_ENV || 'development'}--${buildMode}-babel`
               }
             },
-            {
-              loader: 'ts-loader',
-              options: {
-                compilerOptions: {
-                  declaration: curWebpackConfig.createDeclaration || false,
-                  outDir: curEnvConfig.assetsRoot || './dist'
-                },
-                // TypeScript 缓存配置
-                transpileOnly: true, // 只进行转译，不进行类型检查（提升性能）
-                experimentalWatchApi: true // 使用实验性的 watch API（提升性能）
-                // 注意：ts-loader 的缓存由 Webpack 5 的持久化缓存自动处理
-              }
-            }
+            ...(tsconfig
+              ? [
+                  {
+                    loader: 'ts-loader',
+                    options: {
+                      configFile: tsconfig,
+                      context: currentRoot(),
+                      compilerOptions: {
+                        declaration: false,
+                        declarationMap: false,
+                        emitDeclarationOnly: false,
+                        noEmit: false
+                      },
+                      transpileOnly: true,
+                      experimentalWatchApi: true
+                    }
+                  }
+                ]
+              : [])
           ],
           // exclude: /node_modules/,
           include: curProjectDir // [resolve('src')],
@@ -213,6 +221,22 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
       new ProgressBarPlugin()
     ]
   };
+
+  if (buildMode === 'dev' && (curEnvConfig.typeCheck ?? curWebpackConfig.typeCheck)) {
+    webpackConfig.plugins.push({
+      apply(compiler) {
+        compiler.hooks.thisCompilation.tap('AKFunTypes', (compilation) => {
+          compilation.hooks.finishModules.tap('AKFunTypes', () => {
+            try {
+              typescript.check(config, 'dev', compilation.fileDependencies);
+            } catch (error) {
+              compilation.errors.push(error);
+            }
+          });
+        });
+      }
+    });
+  }
 
   if (curEnvConfig.closeHotReload) {
     // 关闭热更新，则忽略所有文件变化
