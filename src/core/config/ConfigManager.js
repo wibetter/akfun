@@ -73,7 +73,8 @@ class ConfigManager {
     }
     this.mergeConfig();
     const config = this.validateConfig();
-    config.dev.port = parsePort(config.dev.port);
+    config.dev.port =
+      config.dev.https && this.userConfig?.dev?.port == null ? 443 : parsePort(config.dev.port);
     for (const options of [config.build, config.build2lib]) {
       options.assetsRoot = path.resolve(this.root, options.assetsRoot);
       if (options.output?.path) options.output.path = path.resolve(this.root, options.output.path);

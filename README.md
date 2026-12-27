@@ -301,7 +301,7 @@ module.exports = {
     autoOpenBrowser: true,              // 是否自动打开页面
     assetsPublicPath: '/',              // 设置静态资源的引用路径（根域名+路径）
     assetsSubDirectory: '',             // 资源引用二级路径
-    hostname: 'localhost',              // 自动打开的页面主机
+    hostname: 'localhost',              // 开发服务监听地址
     proxyTable: {                       // 接口代理配置
       '/apiTest': {
         target: 'http://api-test.com.cn',  // 不支持跨域的接口根地址
@@ -317,22 +317,7 @@ module.exports = {
 
 #### 本地 HTTPS
 
-启用本地 HTTPS 开发服务：
-
-> 使用 `https://localhost/index.html` 访问当前项目
-
-```javascript
-module.exports = {
-  dev: {
-    https: true  // 默认不开启
-  }
-}
-```
-
-**注意事项**: akfun 使用自签名证书开启 HTTPS 服务，浏览器会提示安全性问题。需要进行如下设置：
-
-- **Chrome**: 浏览器打开 `chrome://flags/#allow-insecure-localhost` 后将其设置为 `Enabled`
-- **其他浏览器**: 类似设置允许本地不安全的 localhost 连接
+设置 `dev.https: true` 时每次启动都会生成临时自签名证书。可通过 `dev.port` 指定端口，或设置 `dev.https: { key, cert }` 读取本地证书。详见[开发配置](./docs/config/dev.md)。
 
 ---
 

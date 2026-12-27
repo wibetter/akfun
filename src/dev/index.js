@@ -39,7 +39,7 @@ async function start(input, tag, callback) {
   const options = config.dev;
   const webpackConfig = getDevWebpackConfig(config);
   const app = createApp(options);
-  const server = createServer(app, options);
+  const { server, certificate } = await createServer(app, options);
   const stop = trackSockets(server);
   const spinner = ora(`${label}开启调试模式...`).start();
   let compiler, middleware, hot, closing;
@@ -82,13 +82,13 @@ async function start(input, tag, callback) {
       });
     });
 
-    const { port, origin } = await listen(server, options);
+    const { port, origin, address } = await listen(server, options);
     const filename = Object.keys(webpackConfig.entry)[0] || 'index';
     const base = new URL(webpackConfig.output.publicPath || '/', origin);
     if (!base.pathname.endsWith('/')) base.pathname += '/';
     const url = new URL(filename + '.js', base).href;
     const pageUrl = new URL(filename + '.html', base).href;
-    const service = { config: options, url, pageUrl, port, origin, close };
+    const service = { config: options, url, pageUrl, port, origin, address, certificate, close };
     if (callback) await callback(service);
     spinner.succeed(`${label}调试模式已开启！`);
     console.log(`> Listening at ${origin}\n${options.consoleInfo || '当前运行脚本'}:\n ${url}`);

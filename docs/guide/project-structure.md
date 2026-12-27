@@ -18,7 +18,7 @@ akfun/
 │   ├── adapters/
 │   │   ├── webpack/          # Webpack 配置、入口解析、编译和产物管理
 │   │   └── rollup/           # Rollup 配置、编译、输出和输入保护
-│   ├── dev/                  # 开发服务器、热更新客户端和本地 HTTPS 证书
+│   ├── dev/                  # 开发服务器、热更新客户端和本地 HTTPS 配置
 │   ├── scaffold/             # 项目初始化、模板选择、项目文件生成
 │   │   ├── config/           # config init 使用的配置样例
 │   │   └── templates/        # 应用与库模板，以及共享的 HTML、样式等文件
@@ -76,7 +76,7 @@ console.log(devConfig.entry);
 ### 路径与打包
 
 - **业务项目路径**通过 `core/context` 从命令执行目录解析，包括入口、用户配置和输出目录。
-- **AKFun 自带资源**通过模块自身的 `__dirname` 或 `require.resolve` 定位，包括模板、检查规则、证书和热更新客户端。新增资源时检查安装后的文件路径。
+- **AKFun 自带资源**通过模块自身的 `__dirname` 或 `require.resolve` 定位，包括模板、检查规则和热更新客户端。新增资源时检查安装后的文件路径。
 - **npm 包**通过 `package.json` 的 `files` 字段收录 `bin/` 和 `src/`，以及 npm 自动包含的包清单、README 等文件。测试、文档和历史清单留在仓库中。
 
 ## 本地验证

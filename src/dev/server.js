@@ -1,37 +1,37 @@
 const http = require('node:http');
 const https = require('node:https');
-const fs = require('node:fs');
-const path = require('node:path');
+const { isIP } = require('node:net');
 const { once } = require('node:events');
 const { parsePort } = require('../core/config/configValidator');
 
-function createServer(app, options) {
-  if (!options.https) return http.createServer(app);
-  return https.createServer(
-    {
-      key: fs.readFileSync(path.join(__dirname, 'ssl/localhost.key')),
-      cert: fs.readFileSync(path.join(__dirname, 'ssl/localhost.cert'))
-    },
-    app
-  );
+function displayHost({ hostname, publicHost }) {
+  if (publicHost) return publicHost;
+  if (hostname === '0.0.0.0') return '127.0.0.1';
+  if (hostname === '::') return '::1';
+  return hostname;
+}
+
+async function createServer(app, options) {
+  if (!options.https) return { server: http.createServer(app) };
+  const credentials = await require('./tls')(options, displayHost(options));
+  const server = https.createServer(credentials, app);
+  return { server, certificate: credentials.cert.toString() };
 }
 
 async function listen(server, options) {
-  const first = options.https ? 443 : parsePort(process.env.PORT || options.port);
+  const first = parsePort(process.env.PORT || options.port, process.env.PORT ? 'PORT' : 'dev.port');
   for (let port = first; ; port++) {
     try {
       server.listen({ port, host: options.hostname });
       await once(server, 'listening');
-      const actual = server.address().port;
+      const bound = server.address();
+      const host = displayHost(options);
+      const name = isIP(host) === 6 ? `[${host}]` : host;
       const protocol = options.https ? 'https' : 'http';
-      return { port: actual, origin: `${protocol}://${options.hostname}:${actual}` };
+      const origin = new URL(`${protocol}://${name}:${bound.port}`).origin;
+      return { port: bound.port, address: bound.address, origin };
     } catch (error) {
-      if (
-        error.code !== 'EADDRINUSE' ||
-        options.strictPort ||
-        options.https ||
-        port >= Math.min(first + 100, 65535)
-      )
+      if (error.code !== 'EADDRINUSE' || options.strictPort || port >= Math.min(first + 100, 65535))
         throw error;
     }
   }

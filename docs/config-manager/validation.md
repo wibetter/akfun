@@ -66,7 +66,7 @@ try {
 |--------|---------|
 | `dev.port` | 整数或仅含数字的字符串 |
 | `dev.autoOpenBrowser` | `boolean` |
-| `dev.https` | `boolean` |
+| `dev.https` | 布尔值或含有 `key` 和 `cert` 的对象 |
 | `build.productionSourceMap` | `boolean` |
 | `build.productionGzip` | `boolean` |
 | `webpack.resolve.extensions` | `string[]` |

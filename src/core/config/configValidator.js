@@ -1,3 +1,4 @@
+const { isIP } = require('node:net');
 const chalk = require('chalk');
 
 const record = (value) => Object.prototype.toString.call(value) === '[object Object]';
@@ -82,10 +83,21 @@ class ConfigValidator {
       this.fields(
         dev,
         'dev',
-        ['autoOpenBrowser', 'cssSourceMap', 'https', 'closeHotReload', 'strictPort'],
+        ['autoOpenBrowser', 'cssSourceMap', 'closeHotReload', 'strictPort'],
         'boolean'
       );
-      this.fields(dev, 'dev', ['hostname'], 'string');
+      for (const key of ['hostname', 'publicHost']) {
+        const host = dev[key];
+        if (host !== undefined && (!text(host) || (!isIP(host) && !/^[a-zA-Z0-9._-]+$/.test(host))))
+          this.errors.push(`dev.${key} 必须是主机名或 IP 地址`);
+      }
+      if (dev.https !== undefined && typeof dev.https !== 'boolean') {
+        const pem = (value) => text(value) || (Buffer.isBuffer(value) && value.length);
+        if (!record(dev.https) || !pem(dev.https.key) || !pem(dev.https.cert))
+          this.errors.push('dev.https 必须是布尔值或包含 key 和 cert 的对象');
+        if (dev.https?.ca !== undefined && !pem(dev.https.ca))
+          this.errors.push('dev.https.ca 必须是证书或路径');
+      }
       this.fields(dev, 'dev', ['proxyTable'], 'object');
     }
     for (const name of ['dev', 'build', 'build2lib']) {

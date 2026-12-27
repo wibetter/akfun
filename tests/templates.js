@@ -37,7 +37,7 @@ async function verify() {
       );
       assert.ok(fs.existsSync(dev.entry.index[0]));
       for (const file of ['localhost.cert', 'localhost.key']) {
-        assert.ok(fs.existsSync(path.join(cwd, 'node_modules/akfun/src/dev/ssl', file)));
+        assert.ok(!fs.existsSync(path.join(cwd, 'node_modules/akfun/src/dev/ssl', file)));
       }
     }
     npm(cwd, 'run', 'build');
