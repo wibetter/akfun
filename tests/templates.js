@@ -32,6 +32,20 @@ async function verify() {
     assert.equal(load('akfun/utils').resolve, installed.resolve);
     assert.ok(fs.existsSync(load('akfun/config').webpackBaseConfigPath));
     assert.equal(typeof installed.build2node, 'function');
+    assert.equal(load('akfun/oss/ali'), installed.aliBOS);
+    assert.equal(load('akfun/oss/baidu'), installed.baiduBOS);
+    assert.equal(typeof load('akfun/browser').loadRemoteJs, 'function');
+    if (type === 'react-ts') {
+      fs.writeFileSync(
+        path.join(cwd, 'src/asset-types.ts'),
+        [
+          "import { loadRemoteJsPromise } from 'akfun/browser';",
+          "import { loadRemoteCSS } from 'akfun/src/browser/loadAsset';",
+          'export const load = (url: string): Promise<boolean> => loadRemoteJsPromise(url);',
+          'export const style = (url: string): void => loadRemoteCSS(url);'
+        ].join('\n')
+      );
+    }
     cli = load.resolve('akfun/bin/akfun.js');
     if (type === 'react') {
       // 确保开发模式依赖的资源也在 npm 包内，生产构建不会读取这些文件。

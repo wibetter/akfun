@@ -1,77 +1,42 @@
-/**
- * 阿里云 OSS 存储对接
- */
-class aliBOS {
-  constructor(endpoint, bucket, accessKeyId, accessKeySecret) {
-    this.endpoint = endpoint;
-    // this.region = region;
-    this.bucket = bucket;
-    this.accessKeyId = accessKeyId;
-    this.accessKeySecret = accessKeySecret;
+const { Storage, releaseClient } = require('./storage');
 
-    const BosClient = require('ali-oss');
-    this.client = new BosClient({
-      endpoint: this.endpoint,
-      // region: this.region,
-      accessKeyId: this.accessKeyId,
-      accessKeySecret: this.accessKeySecret,
-      bucket: this.bucket
-    });
-  }
-
-  normalizeKey(objectKey) {
-    return objectKey.replace(/^\//, '').split('?')[0];
-  }
-
-  async exists(_objectKey) {
-    try {
-      const objectKey = this.normalizeKey(_objectKey);
-      await this.client.head(objectKey);
-      return true;
-    } catch (e) {
-      return false;
+class aliBOS extends Storage {
+  constructor(endpoint, bucket, accessKeyId, accessKeySecret, options = {}) {
+    super(endpoint, bucket);
+    const credentials = { accessKeyId, accessKeySecret };
+    if (options.client) {
+      this.attach(options.client, credentials, options.closeClient ? releaseClient : undefined);
+      return;
     }
-  }
-
-  async get(_objectKey) {
+    // SDK 默认共享连接池。为本实例建立独立连接池，关闭时不影响其他项目。
+    const Client = require('ali-oss');
+    const agent = new (require('node:http').Agent)({ keepAlive: true });
+    const httpsAgent = new (require('node:https').Agent)({ keepAlive: true });
+    const release = () => {
+      agent.destroy();
+      httpsAgent.destroy();
+    };
     try {
-      const objectKey = this.normalizeKey(_objectKey);
-      const result = await this.client.get(objectKey);
-
-      return {
-        headers: result.res.headers,
-        body: result.content, // 文件内容
-        url: result.res.requestUrls[0] // 文件访问地址
-      };
+      const client = new Client({ endpoint, bucket, ...credentials, agent, httpsAgent });
+      this.attach(client, credentials, release);
     } catch (error) {
-      return undefined;
+      release();
+      throw error;
     }
   }
-
-  /**
-   * 上传文件
-   * @param {*} fileKey 文件名（对象存储中的路径和文件名）
-   * @param {*} filepath 文件的本地路径
-   */
-  async upload(fileKey, filepath) {
-    const result = await this.client.put(fileKey, filepath);
-    return result;
+  head(key) {
+    return this.client.head(key);
   }
-
-  getPublicResourceUrl(key) {
-    let host = this.endpoint;
-    let protocol = 'https:'; // 默认使用https协议
-
-    try {
-      const url = new URL(this.endpoint);
-      host = url.host;
-      protocol = url.protocol;
-    } catch (error) {
-      console.error('无效的 endpoint:', error);
-    }
-
-    return `${protocol}//${this.bucket}.${host}/${key}`;
+  async read(key) {
+    const result = await this.client.get(key);
+    return {
+      headers: result.res?.headers,
+      body: result.content,
+      url: result.res?.requestUrls?.[0] || this.getPublicResourceUrl(key)
+    };
+  }
+  put(key, file) {
+    return this.client.put(key, file);
   }
 }
-
 module.exports = aliBOS;

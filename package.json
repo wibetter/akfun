@@ -31,7 +31,10 @@
     "build.js",
     "config.js",
     "dev.js",
-    "utils.js"
+    "utils.js",
+    "browser.js",
+    "browser.d.ts",
+    "oss/"
   ],
   "husky": {
     "hooks": {

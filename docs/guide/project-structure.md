@@ -26,6 +26,8 @@ akfun/
 │   ├── browser/              # 浏览器端资源加载工具
 │   └── shared/               # 版本检查、对象合并、类型判断等通用工具
 ├── build.js、config.js、dev.js、utils.js   # npm 子路径入口，转发到 src/api/
+├── browser.js、browser.d.ts  # 浏览器入口和类型声明
+├── oss/                      # 阿里云和百度云入口
 ├── tests/                    # 单元测试、CLI 回归、模板安装与构建验收
 └── docs/                     # VitePress 文档源文件和历史资料
 ```
@@ -67,6 +69,8 @@ console.log(devConfig.entry);
 | `akfun/config.js` | `getCurWebpackConfig`、`validateConfig`、`createWebpackBaseConfig`、`webpackBaseConfigPath` |
 | `akfun/build.js` | `build`、`build2esm`、`build2node`、`inspect` |
 | `akfun/dev.js` | `dev` |
+| `akfun/browser.js` | `loadRemoteJs`、`loadRemoteCSS` 及 Promise 版本 |
+| `akfun/oss/ali.js`、`akfun/oss/baidu.js` | 两种存储客户端构造器 |
 
 CommonJS 可以省略子路径末尾的 `.js`，原生 ESM 请保留扩展名。历史属性 `curWebpackBaseConfPath` 仍提供配置对象，首次读取其字段时才生成快照。新代码可以明确区分配置文件路径和本次配置。
 
@@ -77,6 +81,33 @@ console.log(webpackBaseConfigPath)
 const config = createWebpackBaseConfig({ webpack: { entry: './src/index.js' } })
 console.log(config.entry)
 ```
+
+### 浏览器资源
+
+```js
+import { loadRemoteJsPromise, loadRemoteCSSPromise } from 'akfun/browser.js'
+
+const loaded = await loadRemoteJsPromise('/widgets.js', { timeout: 15000 })
+if (loaded) await loadRemoteCSSPromise('/widgets.css')
+```
+
+同一文档中，相同类型和绝对地址的并发请求只插入一个节点，首个请求决定超时，默认 30 秒。成功返回 `true`，失败、超时或没有 DOM 时返回 `false`。加载完成后清理监听和计时器，失败时移除 AKFun 新建的节点，原地址可重试。已由其他代码加载的脚本可以用 `script-load-status="true"` 标注完成。原有回调式 `loadRemoteJs(url, callback)` 和 `loadRemoteCSS(url)` 仍可用。
+
+### 对象存储
+
+```js
+const Ali = require('akfun/oss/ali')
+const store = new Ali(endpoint, bucket, accessKeyId, accessKeySecret)
+try {
+  await store.upload('/static/app.js', './dist/app.js')
+  const resource = await store.get('static/app.js')
+  console.log(resource?.headers)
+} finally {
+  await store.close()
+}
+```
+
+`require('akfun/oss/baidu')` 使用 `endpoint, bucket, ak, sk`，方法与阿里云相同。上传和查询统一去掉前导斜杠和查询参数。对象不存在时 `exists()` 返回 `false`，`get()` 返回 `undefined`。鉴权、超时、存储桶错误会拒绝 Promise，请在调用方捕获。`close()` 会等待已开始的请求并释放自有资源，关闭后拒绝新请求。第五个参数可传入 `{ client }` 复用已有 SDK 客户端，默认保留外部客户端，设置 `closeClient: true` 后由适配器调用其 `close()` 或 `destroy()`。
 
 ## 修改功能时从哪里入手
 
@@ -93,7 +124,7 @@ console.log(config.entry)
 
 `scaffold/index.js` 维护模板注册信息，组装新项目的 `package.json`。`templates/react/`、`templates/react-ts/` 和 `templates/vue/` 复用应用级文件，`templates/library/` 维护库专用的构建脚本和导出声明。添加模板时同步更新注册信息、模板源文件、初始化测试和安装构建验收。
 
-`integrations/oss/` 封装云存储 SDK，`integrations/babel/` 存放 Babel 扩展。`browser/loadAsset.ts` 依赖浏览器环境，保留在浏览器侧使用。多个模块可以复用、且不依赖具体编译器的函数放在 `shared/`。
+`integrations/oss/` 封装云存储 SDK，`integrations/babel/` 存放 Babel 扩展。`browser/index.js` 可独立打包，`browser/loadAsset.ts` 兼容旧的类型引用。多个模块可以复用、且不依赖具体编译器的函数放在 `shared/`。
 
 ### 路径与打包
 

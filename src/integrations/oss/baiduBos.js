@@ -1,86 +1,26 @@
-/**
- * 百度智能云 BOS 存储对接
- */
-class baiduBOS {
-  constructor(endpoint, bucket, ak, sk) {
-    this.endpoint = endpoint;
-    this.bucket = bucket;
-    this.ak = ak;
-    this.sk = sk;
+const { Storage, releaseClient } = require('./storage');
 
-    const { BosClient } = require('@baiducloud/sdk');
-    this.client = new BosClient({
-      endpoint: endpoint,
-      credentials: {
-        ak,
-        sk
-      }
-    });
+class baiduBOS extends Storage {
+  constructor(endpoint, bucket, ak, sk, options = {}) {
+    super(endpoint, bucket);
+    const client =
+      options.client ||
+      new (require('@baiducloud/sdk').BosClient)({ endpoint, credentials: { ak, sk } });
+    this.attach(
+      client,
+      { ak, sk },
+      !options.client || options.closeClient ? releaseClient : undefined
+    );
   }
-
-  normalizeKey(key) {
-    return key.replace(/^\//, '').split('?')[0];
+  head(key) {
+    return this.client.getObjectMetadata(this.bucket, key);
   }
-
-  async exists(key) {
-    try {
-      key = this.normalizeKey(key);
-      await this.client.getObjectMetadata(this.bucket, key);
-      return true;
-    } catch (e) {
-      return false;
-    }
+  async read(key) {
+    const result = await this.client.getObject(this.bucket, key);
+    return { headers: result.http_headers, body: result.body, url: this.getPublicResourceUrl(key) };
   }
-
-  async get(_objectKey) {
-    try {
-      const objectKey = this.normalizeKey(_objectKey);
-      const result = await this.client.getObject(this.bucket, objectKey);
-      let host = this.endpoint;
-      let protocol = 'https:'; // 默认使用https协议
-
-      try {
-        const url = new URL(this.endpoint);
-        host = url.host;
-        protocol = url.protocol;
-      } catch (error) {
-        console.error('无效的 endpoint:', error);
-      }
-
-      return {
-        headers: result.http_headers,
-        body: result.body,
-        url: `${protocol}//${this.bucket}.${host}/${objectKey}`
-      };
-    } catch (e) {
-      return undefined;
-    }
-  }
-
-  /**
-   * 上传文件
-   * @param {*} fileKey 文件名（对象存储中的路径和文件名）
-   * @param {*} filepath 文件的本地路径
-   */
-  async upload(fileKey, filepath) {
-    const result = await this.client.putObjectFromFile(this.bucket, fileKey, filepath);
-    return result;
-  }
-
-  getPublicResourceUrl(key) {
-    let host = this.endpoint;
-    let protocol = 'https:'; // 默认使用https协议
-
-    try {
-      const url = new URL(this.endpoint);
-      host = url.host;
-      protocol = url.protocol;
-    } catch (error) {
-      console.error('无效的 endpoint:', error);
-    }
-
-    return `${protocol}//${this.bucket}.${host}/${key}`;
+  put(key, file) {
+    return this.client.putObjectFromFile(this.bucket, key, file);
   }
 }
-
 module.exports = baiduBOS;
