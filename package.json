@@ -22,8 +22,14 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "format": "prettier --write \"src/**/**/*.{js,vue,tsx,ts,scss,json}\"",
-    "test": "node --test tests/*.test.js",
-    "test:templates": "node tests/templates.js"
+    "test": "node --test --test-concurrency=4 tests/*.test.js",
+    "test:templates": "node tests/templates.js",
+    "test:browser": "node tests/templates.js --browser",
+    "browser:install": "playwright-core install --only-shell chromium",
+    "verify:docs": "node scripts/verify-docs.js",
+    "verify:deps": "node scripts/verify-dependencies.js",
+    "verify:package": "node tests/templates.js --browser --audit",
+    "release:verify": "npm run verify:deps && npm test && npm run verify:docs && npm run verify:package"
   },
   "files": [
     "bin/",
@@ -167,6 +173,7 @@
     "@commitlint/config-conventional": "^21.3.0",
     "husky": "^4.3.8",
     "lint-staged": "^17.7.1",
+    "playwright-core": "1.66.1",
     "prettier": "^3.10.3",
     "vitepress": "^1.6.4"
   },

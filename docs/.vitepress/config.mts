@@ -40,6 +40,7 @@ export default defineConfig({
           { text: '快速开始', link: '/guide/quick-start' },
           { text: '命令说明', link: '/guide/commands' },
           { text: '目录结构说明', link: '/guide/project-structure' },
+          { text: '发布前验证', link: '/guide/release-verification' },
         ],
       },
       {
@@ -71,6 +72,7 @@ export default defineConfig({
           { text: '快速开始', link: '/guide/quick-start' },
           { text: '命令说明', link: '/guide/commands' },
           { text: '目录结构说明', link: '/guide/project-structure' },
+          { text: '发布前验证', link: '/guide/release-verification' },
         ],
       },
       {

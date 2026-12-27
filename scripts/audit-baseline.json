@@ -1,0 +1,12 @@
+{
+  "domutils": {
+    "versions": ["2.8.0", "3.2.2"],
+    "advisories": ["GHSA-42h4-gpjh-8xhf", "GHSA-67qx-9g9r-35qr"],
+    "reason": "HTML 解析和 CSS 选择器仍依赖 2.x、3.x。等待上游兼容 4.1.0 以上版本，升级时复查。"
+  },
+  "parse5": {
+    "versions": ["7.3.0"],
+    "advisories": ["GHSA-wp8c-jm64-5g84"],
+    "reason": "html-loader 依赖 7.x。等待上游兼容 8.1.1 以上版本，升级时复查。"
+  }
+}

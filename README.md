@@ -83,7 +83,7 @@ npm run build
 
 库项目执行 `npm install` 和 `npm run build`，分别输出到 `dist/umd`、`dist/esm` 和 `dist/cjs`。模板默认设为私有。目录必须不存在或为空，包名默认从目录推导。旧名称 `-t 'react&ts'` 仍然可用。
 
-开发 AKFun 本身时执行 `npm ci`、`npm test`。运行 `npm run test:templates` 会打包当前代码并在临时目录中安装、构建四个模板。发布前手工试用生成项目时，请用 `npm install -D /path/to/akfun-x.y.z.tgz` 安装本地 `npm pack` 产物，避免使用注册表中的旧版本。
+开发 AKFun 本身时执行 `npm ci`、`npm test`。发布前可运行 `npm run release:verify`，检查安装包、文档、浏览器行为和依赖审计，详见[验证流程](docs/guide/release-verification.md)。运行 `npm run test:templates` 会打包当前代码并在临时目录中安装、构建四个模板。发布前手工试用生成项目时，请用 `npm install -D /path/to/akfun-x.y.z.tgz` 安装本地 `npm pack` 产物，避免使用注册表中的旧版本。
 
 ### 方式二：在现有项目中使用
 
