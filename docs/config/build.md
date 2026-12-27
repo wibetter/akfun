@@ -228,3 +228,24 @@ program.parse(process.argv)
 ::: tip
 发布 CLI 工具时，在 `package.json` 中通过 `bin` 字段指向构建产物，安装后即可作为命令行工具使用。
 :::
+
+## Node API 构建结果
+
+`build('prod')`、`build('lib')`、`build2esm()` 和 `build2node()` 返回 Promise。完成时可立即读取产物。旧版 Webpack 成功回调仍接收场景配置，第二个参数为本次结果。
+
+```js
+const { createProject } = require('akfun')
+
+async function compile(root) {
+  try {
+    const result = await createProject(root).build('prod')
+    console.log(result.target, result.durationMs, result.files, result.warnings)
+    return result.files
+  } catch (error) {
+    console.error(error.result?.errors || error.message)
+    throw error
+  }
+}
+```
+
+`target` 使用配置节点名，`durationMs` 以毫秒计，`files` 是绝对路径列表。出现错误时 Promise 拒绝，异常的 `result` 保留目标、耗时和诊断信息。Node API 不会退出调用进程。

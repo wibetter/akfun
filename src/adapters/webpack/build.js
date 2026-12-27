@@ -1,38 +1,43 @@
+const path = require('node:path');
+const { promisify } = require('node:util');
 const ora = require('ora');
-const prepareOutput = require('./prepareOutput');
-const chalk = require('chalk');
 const webpack = require('webpack');
+const prepareOutput = require('./prepareOutput');
 
-// 编译器只接收已生成的 Webpack 配置和本次任务的输出选项。
-module.exports = function compile(webpackConfig, curEnvConfig, consoleTag, callbackFunc) {
+// Webpack 的单次构建回调在 compiler.close 完成后触发。
+const compile = promisify(webpack);
+
+module.exports = async function build(config, options, consoleTag, warnings) {
+  prepareOutput(config, options);
   const spinner = ora(
-    `${consoleTag}开始构建${webpackConfig.output.library ? 'lib库' : '生产环境的代码'}...`
-  );
-  prepareOutput(webpackConfig, curEnvConfig);
-  spinner.start();
-  webpack(webpackConfig, (err, stats) => {
-    spinner.stop();
-    if (err) throw err;
+    `${consoleTag}开始构建${config.output.library ? 'lib库' : '生产环境的代码'}...`
+  ).start();
+  try {
+    const stats = await compile(config);
     process.stdout.write(
-      `${stats.toString({
-        colors: true,
+      stats.toString({
+        colors: Boolean(process.stdout.isTTY),
         modules: false,
         children: false,
         chunks: false,
         chunkModules: false
-      })}\n\n`
+      }) + '\n'
     );
-
+    const diagnostics = stats.toJson({ all: false, errors: true, warnings: true });
+    warnings.push(...diagnostics.warnings.map((item) => item.message || String(item)));
     if (stats.hasErrors()) {
-      console.log(chalk.red('  构建失败.\n'));
-      process.exit(1);
+      const errors = diagnostics.errors.map((item) => item.message || String(item));
+      const error = new Error(errors.join('\n') || 'Webpack 构建失败');
+      error.errors = errors;
+      throw error;
     }
-
-    console.log(chalk.cyan('  构建完成.\n'));
-
-    // 如果用户传入了回调函数，则执行回调函数
-    if (callbackFunc) {
-      callbackFunc(curEnvConfig);
-    }
-  });
+    const files = stats.compilation
+      .getAssets()
+      .map(({ name }) => path.resolve(config.output.path, name));
+    spinner.succeed(`${consoleTag}构建完成。`);
+    return files;
+  } catch (error) {
+    spinner.fail(`${consoleTag}构建失败。`);
+    throw error;
+  }
 };

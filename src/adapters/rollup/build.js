@@ -1,3 +1,4 @@
+const path = require('node:path');
 const { inputPath } = require('./paths');
 const { resolve } = require('../../core/context');
 const ora = require('ora');
@@ -6,26 +7,27 @@ const protectInputs = require('./protectInputs');
 const terser = require('@rollup/plugin-terser'); // 压缩
 const { isArray, isObject } = require('../../shared/typeof');
 
-async function rollupBuildFunc(envConfig) {
+async function rollupBuildFunc(envConfig, warnings) {
   // create a bundle
   const bundle = await rollup.rollup({
     input: envConfig.input,
     external: envConfig.external || envConfig.externals, // 兼容新旧两种写法
+    onwarn(warning, handle) {
+      warnings.push(warning.message);
+      handle(warning);
+    },
     plugins: envConfig.plugins
   });
 
   try {
-    if (isArray(envConfig.output)) {
-      // 等待所有输出完成
-      const results = await Promise.allSettled(
-        envConfig.output.map((outputItem) => bundle.write(outputItem))
-      );
-      const failure = results.find((result) => result.status === 'rejected');
-      if (failure) throw failure.reason;
-    } else if (isObject(envConfig.output)) {
-      // or write the bundle to disk
-      await bundle.write(envConfig.output);
-    }
+    const outputs = [].concat(envConfig.output);
+    const results = await Promise.allSettled(outputs.map((output) => bundle.write(output)));
+    const failure = results.find((result) => result.status === 'rejected');
+    if (failure) throw failure.reason;
+    return results.flatMap(({ value }, i) => {
+      const dir = outputs[i].dir || path.dirname(outputs[i].file);
+      return value.output.map((file) => path.resolve(dir, file.fileName));
+    });
   } finally {
     await bundle.close();
   }
@@ -38,7 +40,7 @@ async function rollupBuildFunc(envConfig) {
  * @param {*} _rollupConfig: 自定义 rollup 配置
  * @param {*} consoleTag 控制台输出标签
  */
-module.exports = function (config, envConfig, _rollupConfig, consoleTag) {
+module.exports = async function (config, envConfig, _rollupConfig, consoleTag, warnings) {
   const curRollupConfig = _rollupConfig;
   const curWebpackConfig = config.webpack;
   const buildFormat = envConfig.format || 'esm';
@@ -84,7 +86,12 @@ module.exports = function (config, envConfig, _rollupConfig, consoleTag) {
     ? curRollupConfig.output.map(configureOutput)
     : configureOutput(curRollupConfig.output);
   const spinner = ora(`${consoleTag}开启${buildFormat}模块构建模式...`).start();
-  rollupBuildFunc(curRollupConfig).then(() => {
+  try {
+    const files = await rollupBuildFunc(curRollupConfig, warnings);
     spinner.succeed(`${consoleTag}${buildFormat}模块构建完成。`);
-  });
+    return files;
+  } catch (error) {
+    spinner.fail(`${consoleTag}${buildFormat}模块构建失败。`);
+    throw error;
+  }
 };
