@@ -9,9 +9,9 @@
 ```javascript
 module.exports = {
   settings: {
-    enableESLint: true,        // 是否开启 ESLint 代码检查，默认 true
+    enableESLint: true,        // 是否开启 ESLint 代码检查，默认 false
     enableESLintFix: false,    // 是否启用 ESLint 自动修复
-    enableStyleLint: true,     // 是否开启 StyleLint 样式检查，默认 true
+    enableStyleLint: true,     // 是否开启 StyleLint 样式检查，默认 false
     enableStyleLintFix: false  // 是否启用 StyleLint 自动修复
   }
 }

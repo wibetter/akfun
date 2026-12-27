@@ -1,11 +1,11 @@
-function fromProject(type, config) {
+function fromProject(type, config, trace) {
   switch (type) {
     case 'dev':
-      return require('./webpack.dev.conf')(config);
+      return require('./webpack.dev.conf')(config, trace);
     case 'lib':
-      return require('./webpack.library.conf')(config);
+      return require('./webpack.library.conf')(config, trace);
     case 'build':
-      return require('./webpack.prod.conf')(config);
+      return require('./webpack.prod.conf')(config, trace);
     case 'base':
       return require('./webpack.base.conf')({}, config);
     default:

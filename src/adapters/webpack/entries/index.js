@@ -65,9 +65,13 @@ function resolveEntry(request, webpack) {
   return raw.startsWith('src/') ? './' + request : request;
 }
 
-function normalize(webpack, environment) {
+function normalize(webpack, environment, trace) {
   const entry = environment.entry ?? webpack.entry;
-  if (!entry || !Object.keys(entry).length) return scanPages();
+  if (!entry || !Object.keys(entry).length) {
+    if (trace) trace.entrySource = 'src/pages';
+    return scanPages();
+  }
+  if (trace) trace.entrySource = (environment.entry != null ? trace.target : 'webpack') + '.entry';
   const shorthand = typeof entry === 'string' || Array.isArray(entry);
   const pairs = Object.entries(shorthand ? { index: entry } : entry);
   const result = [];
@@ -86,6 +90,10 @@ function normalize(webpack, environment) {
           console.warn(
             `找不到入口 ${request}，按兼容配置扫描 src/pages。建议省略 entry 以启用自动扫描。`
           );
+          if (trace) {
+            trace.fallbackFrom = trace.entrySource;
+            trace.entrySource = 'src/pages';
+          }
           return pages;
         }
       }
@@ -123,4 +131,16 @@ function template(entry, custom) {
   return isFile(index) ? index : require.resolve('../../../scaffold/templates/index.html');
 }
 
-module.exports = { scanPages, normalize, withClient, adjacentTemplate, template };
+// 旧的 HTML/Vue 工具允许独立文件。它们只负责兼容性查询，不参与构建入口推断。
+function legacyFiles(ext, ...dirs) {
+  const files = new Map();
+  for (const dir of dirs.map(resolve)) {
+    if (!fs.existsSync(dir)) continue;
+    for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (item.isFile() && path.extname(item.name) === ext)
+        files.set(path.basename(item.name, ext), path.join(dir, item.name));
+    }
+  }
+  return Object.fromEntries(files);
+}
+module.exports = { scanPages, normalize, withClient, adjacentTemplate, template, legacyFiles };

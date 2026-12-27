@@ -32,7 +32,7 @@ akfun/
 └── docs/                     # VitePress 文档源文件和历史资料
 ```
 
-顶层的 `package.json` 定义了命令、Node.js 入口和 npm 包内容。`docs/.vitepress/config.mts` 管理文档站导航，默认构建目录为 `html/`。`docs/archive/` 保存历史说明和旧版依赖清单，文档站和 npm 包均排除此目录。
+顶层的 `package.json` 定义了命令、Node.js 入口和 npm 包内容。`docs/.vitepress/config.mts` 管理文档站导航，默认构建目录为 `html/`。`docs/archive/` 保存历史说明和旧版配置的 Git 索引，文档站和 npm 包均排除此目录。
 
 ## 命令与模块的对应关系
 
@@ -117,8 +117,9 @@ try {
 
 - **新增配置项**时检查 `core/config/default.config.js`、`ConfigManager.js` 和 `configValidator.js`。面向用户的配置示例放在 `docs/config/`。
 - **调整多页入口和 HTML 模板**时查看 `adapters/webpack/entries/` 和 `webpack.base.conf.js`。开发与生产配置都可以使用 `scaffold/templates/index.html` 作为默认模板。
-- **调整产物处理**时分别查看 `adapters/webpack/prepareOutput.js` 和 `adapters/rollup/protectInputs.js`。修改后运行 `tests/build.test.js`，确认失败场景下已有文件得到保护。
+- **调整产物处理**时查看 `core/build/outputs.js` 的归属和回滚逻辑，以及 `adapters/webpack/prepareOutput.js` 和 `adapters/rollup/protectInputs.js` 的保护规则。修改后运行 `tests/build.test.js`，确认失败场景下已有文件得到保护。
 - **调整开发服务器**时查看 `dev/index.js` 的代理、静态文件和中间件配置。热更新脚本在 `dev/client.js`，由开发环境的 Webpack 配置注入页面入口。
+- **调整配置诊断**时查看 `core/build/inspect.js` 和 `core/config/snapshot.js`。扫描和模板选择使用构建器的实际结果。旧的 `jsEntries`、`getValidEntries` 等入口继续转发到共享的页面逻辑。
 
 ### 项目模板与扩展
 

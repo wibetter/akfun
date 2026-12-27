@@ -154,9 +154,9 @@ module.exports = {
 ```javascript
 module.exports = {
   settings: {
-    enableESLint: true,        // 是否开启 ESLint，默认开启
+    enableESLint: true,        // 是否开启 ESLint，默认关闭
     enableESLintFix: false,    // 是否 ESLint 自动修正代码格式
-    enableStyleLint: true,     // 是否开启 StyleLint，默认开启
+    enableStyleLint: true,     // 是否开启 StyleLint，默认关闭
     enableStyleLintFix: false  // 是否 StyleLint 自动修正代码格式
   }
 }

@@ -15,11 +15,11 @@ const getBaseWebpackConfig = require('./webpack.base.conf');
  * @param {*} akfunConfig 当前项目配置
  * @returns
  */
-module.exports = (akfunConfig) => {
+module.exports = (akfunConfig, trace) => {
   let config = akfunConfig || getProjectConfig(); // 优先使用外部传进来的项目配置
   const curEnvConfig = config.build2lib || {}; // 当前执行环境配置
   // 获取webpack基本配置
-  const baseWebpackConfig = getBaseWebpackConfig(curEnvConfig, config, 'build2lib');
+  const baseWebpackConfig = getBaseWebpackConfig(curEnvConfig, config, 'build2lib', trace);
   const curWebpackConfig = config.webpack || {};
 
   let curTarget = ['web', 'es5'];

@@ -7,9 +7,9 @@ module.exports = function createDefaults(root) {
   const resolve = (file) => path.resolve(root, file);
   return {
     settings: {
-      enableESLint: false, // 是否开启ESLint，默认开启ESLint检测代码格式
+      enableESLint: false, // 开启 ESLint 代码检查，默认关闭
       enableESLintFix: false, // 是否ESLint自动修正代码格式
-      enableStyleLint: false, // 是否开启StyleLint，默认开启ESLint检测代码格式
+      enableStyleLint: false, // 开启 StyleLint 样式检查，默认关闭
       enableStyleLintFix: false // 是否需要StyleLint自动修正代码格式
     },
     webpack: {
@@ -68,7 +68,7 @@ module.exports = function createDefaults(root) {
     },
     build: {
       // 用于构建生产环境代码的相关配置信息
-      NODE_ENV: 'production', // production 模式，会启动UglifyJsPlugin服务
+      NODE_ENV: 'production', // 生产构建模式
       assetsRoot: resolve('dist'), // 编译完成的文件存放路径
       assetsPublicPath: '/', // 设置静态资源的引用路径（根域名+路径）
       assetsSubDirectory: '', // 资源引用二级路径

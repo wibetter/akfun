@@ -196,7 +196,7 @@ try {
 
 ### exportConfig(outputPath)
 
-将当前配置导出为 JSON 文件，主要用于调试。
+将当前 AKFun 配置导出为 [JSON 诊断快照](./debugging.md#导出当前配置)。相对路径按项目根目录解析，自动创建父目录。成功返回绝对路径，写入失败时记录错误并返回 `false`。
 
 **参数：**
 

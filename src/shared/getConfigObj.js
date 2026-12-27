@@ -1,5 +1,7 @@
 const fs = require('node:fs');
-
+const { resolve } = require('../core/context');
 module.exports = function getConfigObj(file) {
-  return fs.existsSync(file) ? require(file) : {};
+  if (!file) return {};
+  const filename = resolve(file);
+  return fs.existsSync(filename) ? require(filename) : {};
 };

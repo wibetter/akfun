@@ -18,8 +18,12 @@ async function createServer(app, options) {
   return { server, certificate: credentials.cert.toString() };
 }
 
+function requestedPort(options) {
+  return parsePort(process.env.PORT || options.port, process.env.PORT ? 'PORT' : 'dev.port');
+}
+
 async function listen(server, options) {
-  const first = parsePort(process.env.PORT || options.port, process.env.PORT ? 'PORT' : 'dev.port');
+  const first = requestedPort(options);
   for (let port = first; ; port++) {
     try {
       server.listen({ port, host: options.hostname });
@@ -54,4 +58,4 @@ function trackSockets(server) {
   };
 }
 
-module.exports = { createServer, listen, trackSockets };
+module.exports = { createServer, listen, trackSockets, requestedPort };

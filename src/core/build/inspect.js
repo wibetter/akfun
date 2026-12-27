@@ -1,24 +1,62 @@
-const fs = require('node:fs');
 const ora = require('ora');
-const { resolve } = require('../context');
+const { currentContext, resolve } = require('../context');
 const { curConsoleTag } = require('../context/akfunParams');
-const getCurWebpackConfig = require('../../adapters/webpack/getCurWebpackConfig');
+const { writeSnapshot } = require('../config/snapshot');
+const { fromProject } = require('../../adapters/webpack/getCurWebpackConfig');
+const { applyOutputPolicy } = require('../../adapters/webpack/prepareOutput');
 
-const files = {
-  dev: 'current-akfun-dev-config.js',
-  build: 'current-akfun-build-config.js',
-  lib: 'current-akfun-build2lib-config.js'
-};
+const targets = { dev: 'dev', build: 'build', lib: 'build2lib' };
 
-// 诊断快照写到调用项目根目录，沿用原有文件名。
-module.exports = function inspect(type, consoleTag) {
-  if (!Object.hasOwn(files, type)) throw new Error('inspect 支持 dev、build 或 lib');
+function describe(config, manager, diagnostics) {
+  const { target } = diagnostics;
+  const source = manager.userConfig?.[target];
+  diagnostics.root = manager.root;
+  diagnostics.configFile = manager.configPath;
+  diagnostics.mode = config.mode;
+  diagnostics.templates = Object.fromEntries(
+    config.plugins
+      .filter((plugin) => plugin?.constructor?.name === 'HtmlWebpackPlugin' && plugin.userOptions)
+      .map(({ userOptions }) => [userOptions.filename, userOptions.template])
+  );
+  if (target === 'dev') {
+    const dev = manager.getConfig('dev');
+    diagnostics.outputSource = 'memory';
+    diagnostics.dev = {
+      hostname: dev.hostname,
+      requestedPort: require('../../dev/server').requestedPort(dev),
+      https: Boolean(dev.https),
+      ...require('../../dev/updates')(dev)
+    };
+  } else {
+    diagnostics.managedClean = applyOutputPolicy(config, manager.getConfig(target));
+    diagnostics.outputSource = source?.output?.path
+      ? target + '.output.path'
+      : source?.assetsRoot
+        ? target + '.assetsRoot'
+        : 'default';
+  }
+  diagnostics.output = {
+    directory: target === 'dev' ? null : config.output.path,
+    filename: config.output.filename,
+    publicPath: config.output.publicPath
+  };
+}
+
+// 保留历史 JSON 文件名和 Webpack 顶层字段。附加信息仅进入快照，不传给编译器。
+module.exports = function inspect(type = 'build', consoleTag) {
+  if (!Object.hasOwn(targets, type)) throw new Error('inspect 支持 dev、build 或 lib');
   const tag = consoleTag || curConsoleTag;
   const spinner = ora(`${tag}正在获取当前环境的配置数据...`).start();
   try {
-    const config = getCurWebpackConfig(type);
-    fs.writeFileSync(resolve(files[type]), JSON.stringify(config, null, 2));
-    spinner.succeed(`${tag}当前配置数据已输出至 ${files[type]}`);
+    const project = require('../config')();
+    const manager = currentContext().manager;
+    const diagnostics = { target: targets[type] };
+    const config = fromProject(type, project, diagnostics);
+    describe(config, manager, diagnostics);
+    const file = resolve('current-akfun-' + diagnostics.target + '-config.js');
+    writeSnapshot(file, { ...config, diagnostics });
+    spinner.succeed(`${tag}当前配置数据已输出至 ${file}`);
+    return file;
   } catch (error) {
     spinner.fail(`${tag}配置导出失败`);
     throw error;

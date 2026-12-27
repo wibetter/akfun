@@ -15,7 +15,7 @@ const titleTip = function (msg) {
 
 // 脚手架名字输出
 const bigTip = figlet.textSync('AKFun', {
-  font: 'lean'
+  font: 'Lean'
 });
 
 console.log(chalk.green(bigTip));

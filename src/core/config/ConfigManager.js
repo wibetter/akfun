@@ -11,6 +11,7 @@ const { currentContext, currentRoot } = require('../context');
 const { validateConfig, assertConfigObject, parsePort } = require('./configValidator');
 const createDefaults = require('./default.config');
 const { directory } = require('./assets');
+const { writeSnapshot } = require('./snapshot');
 
 class ConfigManager {
   constructor(root = currentRoot()) {
@@ -83,7 +84,8 @@ class ConfigManager {
       options.assetsRoot = path.resolve(this.root, options.assetsRoot);
       if (options.output?.path) options.output.path = path.resolve(this.root, options.output.path);
     }
-    if (process.env.AKFUN_DEBUG) this.printConfigSummary();
+    const debug = process.env.AKFUN_DEBUG;
+    if (debug && !/^(0|false|no|off)$/i.test(debug)) this.printConfigSummary();
     return config;
   }
 
@@ -154,6 +156,10 @@ class ConfigManager {
     console.log(chalk.cyan('\n📋 配置摘要:'));
 
     const config = this.mergedConfig;
+    console.log(chalk.gray(`   项目目录 ${this.root}`));
+    console.log(
+      chalk.gray(`   配置来源 ${this.configPath || (this.userConfig ? '内联配置' : '默认值')}`)
+    );
 
     if (config.dev) {
       console.log(chalk.gray('   开发环境:'));
@@ -166,7 +172,9 @@ class ConfigManager {
 
     if (config.build) {
       console.log(chalk.gray('   生产构建:'));
-      console.log(chalk.gray(`     - 输出目录: ${config.build.assetsRoot}`));
+      console.log(
+        chalk.gray(`     - 输出目录: ${config.build.output?.path || config.build.assetsRoot}`)
+      );
       console.log(chalk.gray(`     - SourceMap: ${config.build.productionSourceMap}`));
       console.log(chalk.gray(`     - Gzip 压缩: ${config.build.productionGzip}`));
     }
@@ -223,13 +231,13 @@ class ConfigManager {
       this.mergeConfig();
     }
 
-    const output = JSON.stringify(this.mergedConfig, null, 2);
-
     try {
-      fs.writeFileSync(path.resolve(this.root, outputPath), output, 'utf-8');
-      console.log(chalk.green(`✓ 配置已导出到: ${outputPath}`));
+      const file = writeSnapshot(path.resolve(this.root, outputPath), this.mergedConfig);
+      console.log(chalk.green(`✓ 配置已导出到: ${file}`));
+      return file;
     } catch (error) {
       console.error(chalk.red(`❌ 配置导出失败: ${error.message}`));
+      return false;
     }
   }
 }

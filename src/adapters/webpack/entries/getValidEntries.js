@@ -1,40 +1,12 @@
-const fs = require('fs');
-const path = require('path');
+const { scanPages, adjacentTemplate } = require('.');
 
-const getEntriesByExt = (basePath, extReg) => {
-  const fullPath = path.resolve(basePath, './src/pages');
-  if (fs.existsSync(fullPath)) {
-    const files = fs.readdirSync(fullPath);
-    const result = {};
-
-    files.forEach((file) => {
-      if (file.match(extReg)) {
-        result[path.basename(file).replace(extReg, '')] = path.resolve(fullPath, file);
-      }
-    });
-    return result;
-  }
-  return {};
-};
-
-const getValidEntries = (basePath) => {
-  const jsEntries = getEntriesByExt(basePath, /\.[tj]sx?$/);
-  const htmlEntries = getEntriesByExt(basePath, /\.html$/);
-
-  const result = {};
-
-  if (jsEntries) {
-    Object.keys(jsEntries).forEach((entry) => {
-      if (htmlEntries[entry]) {
-        result[entry] = {
-          js: jsEntries[entry],
-          html: htmlEntries[entry]
-        };
-      }
-    });
-  }
-
-  return result;
-};
-
+// 兼容旧接口，只返回存在相邻模板的页面。
+function getValidEntries(root) {
+  return Object.fromEntries(
+    Object.entries(scanPages(root)).flatMap(([name, js]) => {
+      const html = adjacentTemplate(js);
+      return html ? [[name, { js, html }]] : [];
+    })
+  );
+}
 module.exports = { getValidEntries };

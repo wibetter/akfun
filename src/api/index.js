@@ -28,6 +28,7 @@ function createProject(root) {
     build2esm,
     build2node,
     inspect,
+    getConfigObj,
     createWebpackBaseConfig,
     getCurWebpackConfig
   })) {

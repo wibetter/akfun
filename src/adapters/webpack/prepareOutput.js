@@ -2,6 +2,16 @@ const path = require('node:path');
 const { currentRoot } = require('../../core/context');
 const { contains, realPath } = require('../../core/build/outputs');
 
+// inspect 和实际编译共用同一套写入策略。生成配置时无需接触磁盘或创建写锁。
+function applyOutputPolicy(config, env) {
+  const { output } = config;
+  const clean = output.clean ?? path.resolve(output.path) === path.resolve(env.assetsRoot);
+  config.optimization.emitOnErrors = false;
+  // 关闭 Webpack 的目录级清理，交给产物管理器执行 keep 和 dry 约定。
+  output.clean = false;
+  return clean;
+}
+
 module.exports = function prepareOutput(config, env, outputs) {
   if (!config.entry || !Object.keys(config.entry).length)
     throw new Error('没有找到构建入口，请检查 entry 或 src/pages');
@@ -14,10 +24,7 @@ module.exports = function prepareOutput(config, env, outputs) {
   }
   const subdir = path.resolve(dir, env.assetsSubDirectory || '.');
   if (!contains(dir, subdir)) throw new Error('assetsSubDirectory 必须位于输出目录内');
-  config.optimization.emitOnErrors = false;
-  // 不让 CleanPlugin 按目录删除其他目标。保留显式 clean 的 keep 和 dry 约定。
-  const clean = output.clean ?? dir === path.resolve(env.assetsRoot);
-  output.clean = false;
+  const clean = applyOutputPolicy(config, env);
   config.plugins.push({
     apply(compiler) {
       compiler.hooks.emit.tapPromise(
@@ -30,3 +37,4 @@ module.exports = function prepareOutput(config, env, outputs) {
     }
   });
 };
+module.exports.applyOutputPolicy = applyOutputPolicy;

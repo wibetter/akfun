@@ -1,7 +1,7 @@
 const { isIP } = require('node:net');
 const chalk = require('chalk');
 
-const record = (value) => Object.prototype.toString.call(value) === '[object Object]';
+const { isObject: record } = require('../../shared/typeof');
 const text = (value) => typeof value === 'string' && value.trim().length > 0;
 const sections = [
   'settings',

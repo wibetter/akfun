@@ -139,7 +139,29 @@ akfun build2node
 | `akfun inspect --type build` | `current-akfun-build-config.js` |
 | `akfun inspect --type lib` | `current-akfun-build2lib-config.js` |
 
-文件内容通过 JSON 序列化生成，函数、正则等信息会丢失。需要可执行的配置时，通过 `require('akfun').getCurWebpackConfig('dev')` 等方式读取配置对象。
+为兼容现有脚本，文件继续使用 `.js` 扩展名，内容为 JSON 诊断快照。顶层 `entry`、`output`、`module` 和 `plugins` 等字段保留原位置。正则显示表达式和标志，函数和插件保留名称，循环引用标注来源路径。需要可执行的配置时，请使用 `require('akfun').getCurWebpackConfig('dev')`。
+
+新增的 `diagnostics` 字段便于核对实际选择。
+
+| 字段 | 说明 |
+| --- | --- |
+| `root`、`configFile` | 本次项目根目录和加载的配置文件。使用默认配置时文件为 `null` |
+| `target`、`mode` | 构建目标和 Webpack 模式 |
+| `entrySource`、`fallbackFrom` | 场景入口、通用入口或自动扫描来源。兼容回退时记录原入口选项 |
+| `templates` | 每个 HTML 文件实际选中的模板路径 |
+| `outputSource`、`output` | 输出目录的配置来源、文件名规则与公共路径。开发环境在内存中输出 |
+| `managedClean` | 生产或库构建交给 AKFun 执行的清理选项。Webpack 的 `output.clean` 关闭，避免对整个共享目录执行清理 |
+| `dev` | 开发服务的请求端口、主机名、HTTPS 与更新选项。服务启动后的最终端口见 `service.port` |
+
+```js
+const fs = require('node:fs')
+const { inspect } = require('akfun')
+const filename = inspect('build')
+const { entry, diagnostics } = JSON.parse(fs.readFileSync(filename, 'utf8'))
+console.log(diagnostics.entrySource, Object.keys(entry), diagnostics.output)
+```
+
+写入成功后才返回文件路径并输出提示。快照会隐藏常见密码、令牌和私钥，分享前仍需检查自定义插件中的敏感信息。
 
 ## 在 npm scripts 中使用
 

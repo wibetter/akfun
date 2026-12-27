@@ -1,5 +1,5 @@
-const isDevelopmentEnv = () => process.NODE_ENV === 'development';
-const isProductionEnv = () => process.NODE_ENV === 'production';
+const isDevelopmentEnv = () => process.env.NODE_ENV === 'development';
+const isProductionEnv = () => process.env.NODE_ENV === 'production';
 
 function getOption(name, argv = process.argv.slice(2)) {
   let value = '';

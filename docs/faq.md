@@ -222,5 +222,5 @@ module.exports = {
 }
 ```
 
-2. 确认项目中存在 `tsconfig.json` 文件
-3. 检查 `tsconfig.json` 中的 `declaration` 选项是否为 `true`
+2. 检查目标的 `declarationDir` 和类型检查结果。Rollup 目标需开启对应的 `declaration`。
+3. 有 `tsconfig.json` 时检查包含的源码范围，没有时按项目入口和默认 TypeScript 选项处理。详见[类型检查与声明](./config/basic.md#typescript-类型检查与声明)。

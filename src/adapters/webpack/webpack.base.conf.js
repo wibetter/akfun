@@ -22,7 +22,7 @@ const { isArray, isObject } = require('../../shared/typeof');
  * _curEnvConfig: 执行环境中的配置，用于记录 dev、build、build2lib 等对应的配置内容；
  * _akfunConfig：完整的配置对象
  */
-module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
+module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build', trace) => {
   const curEnvConfig = _curEnvConfig || {}; // 用于接收当前运行环境配置变量
   let config = _akfunConfig || getProjectConfig(); // 优先使用外部传进来的项目配置
   // 获取当前项目配置文件中的webpack配置
@@ -50,7 +50,7 @@ module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build') => {
       // providedExports: true,
       // warnings: false
     },
-    entry: normalize(curWebpackConfig, curEnvConfig),
+    entry: normalize(curWebpackConfig, curEnvConfig, trace),
     // target: 'web', // <=== 默认为 'web'，可省略
     target: ['web', 'es5'], // 使用共同的特性子集
     // target: false, // 不使用任何插件

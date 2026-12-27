@@ -1,19 +1,7 @@
-const fs = require('fs');
-const path = require('path');
+const { legacyFiles } = require('.');
+const { getValidEntries } = require('./getValidEntries');
 
-const { resolveToCurrentRoot } = require('../../../core/context');
-
-module.exports = () => {
-  const htmlEntries = {};
-  const pagesDir = resolveToCurrentRoot('./src/pages');
-  if (fs.existsSync(pagesDir)) {
-    fs.readdirSync(pagesDir)
-      .filter((p) => p.match(/\.html$/))
-      .map((p) => path.join(pagesDir, p))
-      .forEach((p) => {
-        const entryName = path.basename(p).replace(/\.html$/, '');
-        htmlEntries[entryName] = p;
-      });
-  }
-  return htmlEntries;
-};
+module.exports = () => ({
+  ...legacyFiles('.html', 'src/pages'),
+  ...Object.fromEntries(Object.entries(getValidEntries()).map(([name, page]) => [name, page.html]))
+});
