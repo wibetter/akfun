@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "isolatedModules": true,
+    "types": ["react", "react-dom"],
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src"]
+}

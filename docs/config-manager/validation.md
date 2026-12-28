@@ -9,11 +9,8 @@ AKFun 提供了配置验证功能，帮助你在构建前发现配置错误，�
 ```javascript
 const { configManager } = require('akfun')
 
-configManager.autoLoadConfig()
-configManager.mergeConfig()
-
 try {
-  const validConfig = configManager.validateConfig()
+  const validConfig = configManager.resolveConfig()
   console.log('✓ 配置验证通过')
 } catch (error) {
   console.error('✗ 配置验证失败:', error.message)
@@ -49,13 +46,14 @@ try {
 
 配置验证器会检查以下内容：
 
-### 1. 必需字段
+### 1. 配置节点
 
-确保关键配置节点存在：
+构建时先合并默认值，再对实际配置进行校验。单独调用 `validateConfig` 时可以只传需要检查的字段。以下节点在提供时必须是对象。
 
 - `dev` — 开发配置
 - `build` — 构建配置
 - `webpack` — Webpack 配置
+- `build2lib`、`build2esm`、`build2node` — 各自的库构建选项
 
 ### 2. 类型检查
 
@@ -63,9 +61,9 @@ try {
 
 | 配置项 | 期望类型 |
 |--------|---------|
-| `dev.port` | `number` |
+| `dev.port` | 整数或仅含数字的字符串 |
 | `dev.autoOpenBrowser` | `boolean` |
-| `dev.https` | `boolean` |
+| `dev.https` | 布尔值或含有 `key` 和 `cert` 的对象 |
 | `build.productionSourceMap` | `boolean` |
 | `build.productionGzip` | `boolean` |
 | `webpack.resolve.extensions` | `string[]` |
@@ -80,13 +78,11 @@ try {
 
 ### 4. 路径验证
 
-检查路径类型配置项的有效性，确保路径格式正确。
+校验 `assetsRoot` 和 `output.path` 等路径的类型。项目加载时再处理相对目录和资源子目录，构建入口解析时检查本地文件是否存在。
 
 ### 5. 依赖关系
 
-检查配置项之间的依赖关系，例如：
-
-- `webpack.allowList` 仅在 `webpack.ignoreNodeModules` 为 `true` 时有意义
+Rollup 同一个输出对象中的 `file` 和 `dir` 互斥。自定义 HTTPS 配置时，`dev.https.key` 和 `dev.https.cert` 需要一同提供。
 
 ## 错误示例
 
@@ -103,8 +99,8 @@ const badConfig = {
 
 validateConfig(badConfig)
 // 抛出错误：
-// - dev.port 必须是数字
-// - dev.autoOpenBrowser 必须是布尔值
+// - dev.port 必须是 1-65535 之间的整数
+// - dev.autoOpenBrowser 必须是 boolean 类型
 ```
 
 ### 范围错误
@@ -119,7 +115,7 @@ const badConfig = {
 
 validateConfig(badConfig)
 // 抛出错误：
-// - dev.port 必须在 1-65535 之间
+// - dev.port 必须是 1-65535 之间的整数
 ```
 
 ## 最佳实践
@@ -130,13 +126,10 @@ validateConfig(badConfig)
 
 ```javascript
 // scripts/validate-config.js
-const { configManager, validateConfig } = require('akfun')
-
-configManager.autoLoadConfig()
-const config = configManager.mergeConfig()
+const { configManager } = require('akfun')
 
 try {
-  validateConfig(config)
+  configManager.resolveConfig()
   console.log('✓ 配置验证通过')
   process.exit(0)
 } catch (error) {
@@ -154,19 +147,6 @@ try {
 }
 ```
 
-### 开发时实时验证
+### 开发时验证
 
-在开发脚本中加入验证，及时发现配置问题：
-
-```javascript
-const { configManager } = require('akfun')
-
-configManager.autoLoadConfig()
-const config = configManager.mergeConfig()
-
-try {
-  configManager.validateConfig()
-} catch (error) {
-  console.warn('⚠️ 配置存在问题，但不影响开发：', error.message)
-}
-```
+`akfun dev`、`akfun build`、`akfun inspect` 和 Node 构建接口都会调用同一加载流程。配置存在但无法读取、执行失败或校验出错时，命令会以非零状态退出。可以通过 `error.errors` 查看字段校验错误，通过 `error.cause` 追溯加载失败的原因。

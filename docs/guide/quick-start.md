@@ -8,18 +8,16 @@
 
 ### 1. 创建项目
 
-使用 `akfun init` 命令创建项目，通过 `-t` 参数指定项目模板：
+运行 `akfun init` 按提示选择模板和目录。也可从以下命令中选择一条，目标目录必须为空或尚未创建。
 
 ```bash
-# 创建 Vue 项目
-akfun init -t=vue
-
-# 创建 React 项目
-akfun init -t=react
-
-# 指定项目目录名
-akfun init -t=vue --dir=my-project
+akfun init -t react -d my-project
+akfun init -t react-ts -d my-project
+akfun init -t vue -d my-project
+akfun init -t library -d my-project
 ```
+
+四个模板均随 CLI 分发，生成文件时无需 Git 和网络。
 
 ### 2. 安装依赖
 
@@ -41,13 +39,15 @@ npm install
 
 ### 3. 启动开发
 
-运行开发命令，启动本地开发服务器：
+React 和 Vue 应用使用项目本地的 CLI 启动开发服务器。
 
 ```bash
-akfun dev
+npm run dev
 ```
 
-启动成功后，浏览器会自动打开项目页面（默认地址为 `http://localhost`）。开发过程中修改代码会自动触发热更新，无需手动刷新。
+模板默认使用 3000 端口，实际地址以终端为准。执行 `npm run build` 生成 `dist/`。React + TypeScript 会在构建前执行 `npm run typecheck`。
+
+库模板直接运行 `npm run build`，生成 `dist/umd/index.umd.js`、`dist/esm/index.mjs` 和 `dist/cjs/index.js`，也可以分别执行 `npm run build2lib`、`npm run build2esm`、`npm run build2node`。
 
 ## 方式二：在已有项目中使用
 
@@ -118,17 +118,17 @@ npm run build2esm
 
 ## 项目目录结构
 
-使用 `akfun init` 创建的项目通常具有以下目录结构：
+以 React + TypeScript 为例，入口和组件对应以下文件。React 使用 JSX，Vue 3 使用 `index.js` 和 `App.vue`。
 
-```
+```text
 my-project/
 ├── src/
-│   ├── assets/          # 静态资源（图片、样式等）
-│   ├── components/      # 公共组件
-│   ├── pages/           # 页面文件（多页面模式）
-│   ├── index.js         # 入口文件
-│   └── index.html       # 页面模板
-├── akfun.config.js      # AKFun 配置文件
+│   ├── App.tsx
+│   ├── index.tsx
+│   ├── index.html
+│   └── style.css
+├── akfun.config.js
+├── tsconfig.json
 ├── package.json
 └── README.md
 ```

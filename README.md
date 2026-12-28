@@ -20,6 +20,7 @@ AKFun 是一个基于 Webpack 与 Rollup 的多场景前端打包工具，支持
   - [构建配置](#构建配置)
   - [高级配置](#高级配置)
 - [其他说明](#其他说明)
+- [AKFun 目录结构说明](./docs/guide/project-structure.md)
 
 ---
 
@@ -30,13 +31,15 @@ AKFun 是一个基于 Webpack 与 Rollup 的多场景前端打包工具，支持
 - **多种构建类型**: 本地开发（含热更新/代理）、生产构建、库构建（UMD/ESM）、Node 模块构建
 - **灵活可配**: 支持入口、别名、代理、公共样式注入、ESLint/StyleLint、Babel/Loader/Plugin 扩展等配置
 - **样式与规范**: 集成 Autoprefixer、Sass、PostCSS、ESLint、StyleLint
-- **参数替换**: 支持基于 [params-replace-loader](https://www.npmjs.com/package/params-replace-loader) 的环境变量批量替换
-- **模板支持**: 提供完整的 Vue/React 项目模板
+- **参数替换**: 支持按环境批量替换占位符和持久化缓存
+- **模板支持**: 内置 React 19、React 19 + TypeScript、Vue 3 和 JavaScript 库模板
 - **内置缓存机制**: 内置缓存机制，提升二次构建速度
 
 ---
 
 ## 安装
+
+Node.js 支持 22.22.3 起的 22.x、24.15.0 起的 24.x 或 26.0.0 及以上版本。使用 npm 时需要 npm 10 及以上版本。
 
 ### 全局安装
 
@@ -60,25 +63,27 @@ npm i akfun --save-dev
 
 ### 方式一：创建新项目
 
-1. **创建项目**（可指定模板与目录）
-   ```bash
-   akfun init -t=vue
-   # 指定目录
-   akfun init -t=vue --dir=myTest1
-   ```
+直接运行 `akfun init` 进入交互模式，或选择下列命令之一。四个内置模板随 CLI 分发，创建文件无需联网。安装依赖时仍需要 npm 源或本地缓存。
 
-2. **安装依赖**
-   ```bash
-   cd myTest1
-   npm install
-   # 或
-   yarn install
-   ```
+```bash
+akfun init -t react -d my-app
+akfun init -t react-ts -d my-app
+akfun init -t vue -d my-app
+akfun init -t library -d my-lib --name my-lib
+```
 
-3. **开始开发**
-   ```bash
-   akfun dev
-   ```
+应用项目执行以下命令。React + TypeScript 也可单独执行 `npm run typecheck`。
+
+```bash
+cd my-app
+npm install
+npm run dev
+npm run build
+```
+
+库项目执行 `npm install` 和 `npm run build`，分别输出到 `dist/umd`、`dist/esm` 和 `dist/cjs`。模板默认设为私有。目录必须不存在或为空，包名默认从目录推导。旧名称 `-t 'react&ts'` 仍然可用。
+
+开发 AKFun 本身时执行 `npm ci`、`npm test`。发布前可运行 `npm run release:verify`，检查安装包、文档、浏览器行为和依赖审计，详见[验证流程](docs/guide/release-verification.md)。运行 `npm run test:templates` 会打包当前代码并在临时目录中安装、构建四个模板。发布前手工试用生成项目时，请用 `npm install -D /path/to/akfun-x.y.z.tgz` 安装本地 `npm pack` 产物，避免使用注册表中的旧版本。
 
 ### 方式二：在现有项目中使用
 
@@ -113,13 +118,14 @@ npm i akfun --save-dev
 
 | 命令 | 说明 |
 |------|------|
-| `akfun init` | 交互式创建项目，支持 `-t`（模板类型）、`--dir`（目录名）参数 |
+| `akfun init` | 交互式创建项目，支持 `-t`（模板类型）、`--dir`（目录名）、`--name`（包名） |
 | `akfun config init` | 在当前项目生成 `akfun.config.js` 配置文件 |
 | `akfun dev` | 启动本地开发服务器（含热更新、接口代理、可选 HTTPS、可选 ESLint/StyleLint） |
 | `akfun build` | 生产环境构建（压缩优化、可选分析） |
 | `akfun build2lib` | 构建 UMD 格式的库产物 |
 | `akfun build2esm` | 构建 ESM 格式的库产物 |
 | `akfun build2node` | 构建 Node 模块 |
+| `akfun inspect` | 导出 Webpack 配置快照，支持 `--type dev`、`build` 或 `lib` |
 
 ---
 
@@ -148,9 +154,9 @@ module.exports = {
 ```javascript
 module.exports = {
   settings: {
-    enableESLint: true,        // 是否开启 ESLint，默认开启
+    enableESLint: true,        // 是否开启 ESLint，默认关闭
     enableESLintFix: false,    // 是否 ESLint 自动修正代码格式
-    enableStyleLint: true,     // 是否开启 StyleLint，默认开启
+    enableStyleLint: true,     // 是否开启 StyleLint，默认关闭
     enableStyleLintFix: false  // 是否 StyleLint 自动修正代码格式
   }
 }
@@ -170,9 +176,9 @@ module.exports = {
     }
   },
   // 各场景可单独配置入口
-  dev: { entry: {} },
-  build: { entry: {} },
-  build2lib: { entry: {} },
+  dev: { entry: './src/dev.js' },
+  build: { entry: ['./src/polyfill.js', './src/index.js'] },
+  build2lib: { entry: { index: './src/lib.js' } },
   build2esm: {
     input: resolve('src/main.js'),
     fileName: 'index'
@@ -258,9 +264,7 @@ module.exports = {
 
 #### 8. 环境变量替换
 
-基于 [params-replace-loader](https://www.npmjs.com/package/params-replace-loader) 实现环境变量批量替换：
-
-> 详情参考 [params-replace-loader 使用文档](https://www.npmjs.com/package/params-replace-loader)
+通过 `akfun dev --env local` 或 `akfun build --env=online` 选择参数表。未选择环境时只应用 `common`。详见[环境变量替换与缓存](docs/config/basic.md#环境变量替换)。
 
 ```javascript
 module.exports = {
@@ -295,7 +299,7 @@ module.exports = {
     autoOpenBrowser: true,              // 是否自动打开页面
     assetsPublicPath: '/',              // 设置静态资源的引用路径（根域名+路径）
     assetsSubDirectory: '',             // 资源引用二级路径
-    hostname: 'localhost',              // 自动打开的页面主机
+    hostname: 'localhost',              // 开发服务监听地址
     proxyTable: {                       // 接口代理配置
       '/apiTest': {
         target: 'http://api-test.com.cn',  // 不支持跨域的接口根地址
@@ -311,22 +315,7 @@ module.exports = {
 
 #### 本地 HTTPS
 
-启用本地 HTTPS 开发服务：
-
-> 使用 `https://localhost/index.html` 访问当前项目
-
-```javascript
-module.exports = {
-  dev: {
-    https: true  // 默认不开启
-  }
-}
-```
-
-**注意事项**: akfun 使用自签名证书开启 HTTPS 服务，浏览器会提示安全性问题。需要进行如下设置：
-
-- **Chrome**: 浏览器打开 `chrome://flags/#allow-insecure-localhost` 后将其设置为 `Enabled`
-- **其他浏览器**: 类似设置允许本地不安全的 localhost 连接
+设置 `dev.https: true` 时每次启动都会生成临时自签名证书。可通过 `dev.port` 指定端口，或设置 `dev.https: { key, cert }` 读取本地证书。详见[开发配置](./docs/config/dev.md)。
 
 ---
 
@@ -392,9 +381,9 @@ module.exports = {
 ```javascript
 module.exports = {
   build2node: {
-    input: resolve('src/main.js'),             // 入口文件
-    fileName: 'index',                          // 输出的文件名称
-    outDir: 'src' // 输出目录
+    input: './src/main.js',
+    type: 'js',
+    outDir: 'dist/cjs'
   }
 }
 ```
@@ -470,14 +459,10 @@ module.exports = {
 
 ### 多页面与模板
 
-- **自动扫描入口**: 当 `entry` 仅配置一个且对应文件不存在时，会自动从 `src/pages` 扫描以 `.ts/.tsx/.js/.jsx` 结尾的文件作为入口，匹配同名 HTML 作为模板（对应正则 `/\.[tj]sx?$/`）
-
-- **模板使用范围**: 仅 `dev` 和 `build` 使用页面模板；`build2lib` 不向页面注入打包产物
-
-- **模板优先级**:
-  1. 优先使用 `./src/index.html`
-  2. 不存在时使用内置默认模板
-  3. 多页面时，若 `pages` 下存在同名 HTML，将其作为页面模板
+- 字符串、数组入口默认命名为 `index`。多页面可使用具名入口，支持 `import` 描述符。
+- 省略入口或指定 `{}` 时会扫描 `src/pages` 下的 JS、JSX、TS、TSX，子目录仅识别 `index` 和 `main`。重名会报错。
+- 找不到指定文件会报错。旧模板的单入口 `{ index: './src/index.js' }` 仍保留带提示的扫描回退，使用 `webpack.fallbackToPages` 控制单入口回退。
+- `dev` 和 `build` 优先使用入口旁同名 HTML，然后依次查找 `main` 旁的 `index.html`、`webpack.template`、`src/index.html` 和内置模板。详见[多页面与模板](docs/advanced/multi-page.md)。
 
 ---
 
@@ -485,4 +470,3 @@ module.exports = {
 
 - [Webpack 官方文档](https://webpack.js.org/)
 - [Rollup 官方文档](https://rollupjs.org/)
-- [params-replace-loader](https://www.npmjs.com/package/params-replace-loader)

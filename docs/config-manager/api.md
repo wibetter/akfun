@@ -8,7 +8,28 @@ ConfigManager 是 AKFun 配置管理系统的核心类，提供配置的加载�
 const { configManager } = require('akfun')
 ```
 
+## 独立项目上下文
+
+在同一个进程中处理多个项目时，使用 `createProject(root)`。它绑定项目路径，不需要修改 `process.cwd()`。构建、开发服务、配置查询与导出均可从项目实例调用。
+
+```js
+const { createProject } = require('akfun')
+const app = createProject('./app')
+const lib = createProject('./library')
+const config = app.getCurWebpackConfig('dev')
+console.log(config.context, lib.resolve('dist'))
+```
+
+每次任务重新加载配置和默认路径。`app.configManager` 用于查看该项目最近加载的配置。需要在异步回调中使用包根入口的路径方法时，可使用 `app.run(async () => { /* ... */ })`。用户配置文件内的相对路径建议通过 `__dirname` 解析，第三方脚本直接访问 `process.cwd()` 仍会读到宿主目录。
+
 ## 配置加载
+
+### resolveConfig(input?)
+
+构建、开发服务、配置查询和 `inspect` 使用同一流程。省略参数时自动查找，未发现配置文件时使用默认值。可传入配置对象或指定配置文件路径，传入对象会与默认值合并。
+
+指定文件不存在、文件解析失败、导出非对象或验证失败时会抛出异常，构建不会继续。校验通过后返回合并配置，端口转为整数，构建目录按项目根目录解析。
+
 
 ### loadUserConfig(configPath)
 
@@ -20,7 +41,7 @@ const { configManager } = require('akfun')
 |------|------|------|
 | `configPath` | `string` | 配置文件路径（支持相对路径和绝对路径） |
 
-**返回值：** `Object | null` — 用户配置对象，加载失败时返回 `null`
+**返回值：** `Object | null` — 用户配置对象。手动调用时保留加载失败返回 `null` 的约定，随后调用无参数的 `mergeConfig()` 会抛出原始加载错误。传入第二个参数 `{ strict: true }` 可立即抛错。
 
 ```javascript
 // 加载相对路径的配置文件
@@ -175,7 +196,7 @@ try {
 
 ### exportConfig(outputPath)
 
-将当前配置导出为 JSON 文件，主要用于调试。
+将当前 AKFun 配置导出为 [JSON 诊断快照](./debugging.md#导出当前配置)。相对路径按项目根目录解析，自动创建父目录。成功返回绝对路径，写入失败时记录错误并返回 `false`。
 
 **参数：**
 

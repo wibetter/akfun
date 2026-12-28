@@ -1,0 +1,10 @@
+{
+  "scripts": {
+    "dev": "akfun dev",
+    "build": "akfun build"
+  },
+  "browserslist": [
+    "defaults",
+    "not dead"
+  ]
+}

@@ -1,0 +1,49 @@
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f3f6fc;
+  color: #192845;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  margin: 1rem;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  border-radius: 1.5rem;
+  background: white;
+  box-shadow: 0 1.5rem 4rem #1928450d;
+}
+
+.label {
+  color: #3453c6;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 5vw, 3rem);
+  margin: 0.5em 0;
+}
+
+code {
+  background: #eef2ff;
+  padding: 0.2em 0.4em;
+  border-radius: 0.25rem;
+}
+
+button {
+  margin-top: 1rem;
+  padding: 0.75em 1.5em;
+  border: none;
+  border-radius: 0.6rem;
+  background: #3453c6;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #253e9e;
+}

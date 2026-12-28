@@ -1,0 +1,272 @@
+const webpack = require('webpack');
+const StyleLintPlugin = require('stylelint-webpack-plugin');
+const nodeExternals = require('webpack-node-externals');
+// const FriendlyErrorsPlugin = require('friendly-errors-webpack-plugin');
+const ProgressBarPlugin = require('progress-bar-webpack-plugin');
+const ESLintPlugin = require('eslint-webpack-plugin');
+const assetRules = require('./assets');
+const getVueLoader = require('./vue-loader.conf');
+const { currentRoot, resolveToCurrentRoot } = require('../../core/context');
+const typescript = require('../../core/build/typescript');
+const getProjectDir = require('../../core/context/getProjectDir');
+const getProjectConfig = require('../../core/config'); // 用于获取当前项目配置文件
+const createBabelConfig = require('../../core/config/babel.config'); // Babel的配置文件
+const { getBuildBanner } = require('../../core/context/akfunParams');
+const { cacheOptions } = require('./cache');
+const { normalize } = require('./entries');
+const { isArray, isObject } = require('../../shared/typeof');
+
+/**
+ * webpack.base.conf.js
+ * 主要用于设置 rules 和 通用插件
+ * _curEnvConfig: 执行环境中的配置，用于记录 dev、build、build2lib 等对应的配置内容；
+ * _akfunConfig：完整的配置对象
+ */
+module.exports = (_curEnvConfig, _akfunConfig, buildMode = 'build', trace) => {
+  const curEnvConfig = _curEnvConfig || {}; // 用于接收当前运行环境配置变量
+  let config = _akfunConfig || getProjectConfig(); // 优先使用外部传进来的项目配置
+  // 获取当前项目配置文件中的webpack配置
+  const curWebpackConfig = config.webpack;
+  // 获取当前项目目录
+  const curProjectDir = getProjectDir(curWebpackConfig.projectDir);
+
+  const curBabelConfig = createBabelConfig(curWebpackConfig);
+  const vue = getVueLoader();
+  const tsconfig = typescript.configFile(config, buildMode);
+
+  const { cache, babelCache, rules } = cacheOptions(
+    config,
+    curEnvConfig,
+    buildMode,
+    curBabelConfig,
+    tsconfig
+  );
+
+  const webpackConfig = {
+    context: currentRoot(),
+    cache,
+    stats: {
+      // cachedModules: false,
+      // providedExports: true,
+      // warnings: false
+    },
+    entry: normalize(curWebpackConfig, curEnvConfig, trace),
+    // target: 'web', // <=== 默认为 'web'，可省略
+    target: ['web', 'es5'], // 使用共同的特性子集
+    // target: false, // 不使用任何插件
+    /*
+     内置变量列表：
+     id: chunk的唯一标识，从0开始；
+     name: chunk的名称；
+     hash: chunk的唯一标识的Hash值；
+     chunkhash: chunk内容的Hash值；
+     其中hash和chunkhash的长度是可以指定的，[hash:8]代表取8位的Hash值，默认是20位。
+     */
+    output: {
+      filename: '[name].js'
+    },
+    watchOptions: {
+      ignored: /node_modules|\.git/, // 忽略 node_modules 和 .git
+      aggregateTimeout: 300 // 文件变化后延迟编译的时间(ms)
+    },
+    /**
+     * 当webpack试图去加载模块的时候，它默认是查找以 .js 结尾的文件的
+     */
+    resolve: curWebpackConfig.resolve,
+    resolveLoader: { modules: ['node_modules', ...require.resolve.paths('babel-loader')] },
+    externals: {},
+    module: {
+      rules: [
+        ...(vue ? [{ test: /\.vue$/, loader: vue.loader }] : []),
+        // 关于ts的检测：https://ts.xcatliu.com/engineering/lint.html
+        {
+          test: /\.tsx?$/,
+          use: [
+            {
+              loader: 'babel-loader',
+              options: {
+                ...curBabelConfig,
+                ...babelCache
+              }
+            },
+            ...(tsconfig
+              ? [
+                  {
+                    loader: 'ts-loader',
+                    options: {
+                      configFile: tsconfig,
+                      context: currentRoot(),
+                      compilerOptions: {
+                        declaration: false,
+                        declarationMap: false,
+                        emitDeclarationOnly: false,
+                        noEmit: false
+                      },
+                      transpileOnly: true,
+                      experimentalWatchApi: true
+                    }
+                  }
+                ]
+              : [])
+          ],
+          // exclude: /node_modules/,
+          include: curProjectDir // [resolve('src')],
+        },
+        {
+          test: /\.(jsx?)$/,
+          use: [
+            {
+              loader: 'babel-loader',
+              options: {
+                ...curBabelConfig,
+                ...babelCache
+              }
+            }
+          ],
+          // exclude: /node_modules/,
+          include: curProjectDir // [resolve('src')],
+        },
+        ...assetRules(curEnvConfig, vue),
+        {
+          test: /\.(js|ts|tsx|jsx|vue|css|html)$/,
+          loader: require.resolve('./loaders/replaceParams'),
+          include: curProjectDir,
+          options: { rules }
+        },
+        {
+          test: /\.(html)$/,
+          use: {
+            loader: 'html-loader',
+            options: {
+              minimize: true,
+              sources: false // Enables/Disables sources handling
+            }
+          }
+        }
+      ]
+    },
+    plugins: [
+      new webpack.BannerPlugin({ banner: getBuildBanner(), entryOnly: true }),
+      new webpack.DefinePlugin({
+        'process.env.NODE_ENV': JSON.stringify(curEnvConfig.NODE_ENV),
+        ...(vue?.vue3 && {
+          __VUE_OPTIONS_API__: true,
+          __VUE_PROD_DEVTOOLS__: false,
+          __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false
+        })
+      }),
+      ...(vue ? [vue.plugin] : []),
+      // new FriendlyErrorsPlugin(),
+      new ProgressBarPlugin()
+    ]
+  };
+
+  if (buildMode === 'dev' && (curEnvConfig.typeCheck ?? curWebpackConfig.typeCheck)) {
+    webpackConfig.plugins.push({
+      apply(compiler) {
+        compiler.hooks.thisCompilation.tap('AKFunTypes', (compilation) => {
+          compilation.hooks.finishModules.tap('AKFunTypes', () => {
+            try {
+              typescript.check(config, 'dev', compilation.fileDependencies);
+            } catch (error) {
+              compilation.errors.push(error);
+            }
+          });
+        });
+      }
+    });
+  }
+
+  let ignoreNodeModules = curWebpackConfig.ignoreNodeModules;
+  // 优先使用执行环境中的配置
+  if (curEnvConfig.ignoreNodeModules !== undefined) {
+    ignoreNodeModules = curEnvConfig.ignoreNodeModules;
+  }
+
+  // allowList 需要开启 ignoreNodeModules 后有效
+  let allowList = curWebpackConfig.allowList || [];
+  if (curEnvConfig.allowList) {
+    allowList = allowList.concat(curEnvConfig.allowList);
+  }
+  // 用户手动添加要剔除的依赖
+  let externals = curWebpackConfig.externals || curWebpackConfig.external || {};
+  if (curEnvConfig.externals && isObject(curEnvConfig.externals)) {
+    externals = Object.assign(externals, curEnvConfig.externals);
+  }
+
+  // 设置要剔除的依赖
+  webpackConfig.externals = ignoreNodeModules
+    ? [
+        nodeExternals({
+          importType: 'commonjs',
+          modulesDir: resolveToCurrentRoot('node_modules'),
+          additionalModuleDirs: (
+            curEnvConfig.additionalModuleDirs ||
+            curWebpackConfig.additionalModuleDirs ||
+            []
+          ).map(resolveToCurrentRoot),
+          allowlist: allowList || []
+        })
+      ].concat(externals)
+    : externals;
+
+  // 两个插件的单线程 worker 都会复用进程内的配置，每种工具只注册一次。
+  if (config.settings.enableESLint) {
+    webpackConfig.plugins.push(
+      new ESLintPlugin({
+        context: currentRoot(),
+        extensions: ['js', 'jsx', 'ts', 'tsx', 'vue'],
+        cache: true,
+        cacheLocation: resolveToCurrentRoot('node_modules/.cache/eslint/.eslintcache'),
+        fix: config.settings.enableESLintFix || false,
+        formatter: require('eslint-friendly-formatter'),
+        overrideConfig: {
+          settings: {
+            'import/resolver': { webpack: { config: { resolve: curWebpackConfig.resolve } } }
+          },
+          overrides: [
+            {
+              files: ['**/*.{js,jsx}'],
+              extends: [require.resolve('../../core/config/.eslintrc.js')]
+            },
+            {
+              files: ['**/*.{ts,tsx}'],
+              extends: [require.resolve('../../core/config/.eslintrc.ts.js')]
+            },
+            {
+              files: ['**/*.vue'],
+              extends: [require.resolve('../../core/config/.eslintrc.vue.js')]
+            }
+          ]
+        }
+      })
+    );
+  }
+
+  if (config.settings.enableStyleLint) {
+    webpackConfig.plugins.push(
+      new StyleLintPlugin({
+        context: currentRoot(),
+        files: 'src/**/*.{css,scss,sass,vue}',
+        cache: true,
+        cacheLocation: resolveToCurrentRoot('node_modules/.cache/stylelint/.stylelintcache'),
+        fix: config.settings.enableStyleLintFix,
+        configFile: require.resolve('../../core/config/.stylelintrc')
+      })
+    );
+  }
+
+  // 判断是否有自定义plugins
+  if (curWebpackConfig.plugins && isArray(curWebpackConfig.plugins)) {
+    // 添加自定义webpack插件
+    webpackConfig.plugins.push(...curWebpackConfig.plugins);
+  }
+
+  // 判断是否有自定义loader
+  if (curWebpackConfig.moduleRules && isArray(curWebpackConfig.moduleRules)) {
+    // 添加自定义自定义loader
+    webpackConfig.module.rules.push(...curWebpackConfig.moduleRules);
+  }
+
+  return webpackConfig;
+};

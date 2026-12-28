@@ -182,6 +182,33 @@ import { Button, Input } from 'my-component-lib'
 :::
 
 
+## 静态资源与 SVG
+
+Webpack 统一处理脚本、Vue 模板、样式中的图片、字体和音视频。普通资源不超过 2 KiB 时默认内联，更大的资源会写入对应的 `img`、`fonts` 或 `media` 目录。需要固定导入类型时可显式添加查询参数。
+
+```js
+import logoUrl from './logo.svg?url'
+import inlinePng from './point.png?inline'
+import Icon from './icon.svg?component'
+```
+
+| 导入方式 | 结果 |
+| --- | --- |
+| `?url` | 强制生成独立文件，导入值为访问地址 |
+| `?inline` | 强制生成 data URL |
+| `?component` | 把 SVG 编译为组件。纯 Vue 3 项目使用 Vue 模板编译器，React 项目使用 SVGR |
+| 直接导入 SVG | Webpack 的 JS/TS 保留 React 组件用法。纯 Vue 3 项目、Vue 模板、CSS 和 `new URL` 按普通资源处理 |
+
+`build2esm` 也支持以上三种显式查询。未加查询时仍使用原有 Rollup 图片和 SVG 插件，`svgDir` 相对于项目根目录解析。通过 `build2esm.assetsSubDirectory` 设置资源文件夹，`assetsPublicPath` 指定 URL 前缀，默认按模块相对位置解析文件。显式指定的 Rollup `output.assetFileNames` 优先。
+
+### 部署目录
+
+`assetsPublicPath` 只影响请求路径。`assetsSubDirectory` 是输出目录内的相对路径，禁止绝对路径和 `..`。内置 Webpack 文件名、分包、抽取的 CSS、图片、字体、媒体和 Web 应用的 `public` 文件使用该子目录。自定义 `output.filename` 等完整文件名仍由项目控制。
+
+例如 `build.assetsPublicPath` 为 `https://cdn.example.com/site/`，`build.assetsSubDirectory` 为 `static/v2` 时，`public/data.json` 会复制到 `dist/static/v2/data.json`。线上 URL 为 `https://cdn.example.com/site/static/v2/data.json`。HTML 仍在 `dist` 下。相对部署可设置 `assetsPublicPath: './'`。
+
+开发服务器使用 `dev.assetsPublicPath` 的路径部分。设置为 `/site/` 且 `dev.assetsSubDirectory` 为 `static` 时，页面、脚本和静态文件分别从 `/site/index.html`、`/site/static/index.js` 和 `/site/static/data.json` 访问。服务返回的 `pageUrl` 和 `url` 分别指向页面和实际编译的入口脚本。
+
 ## Node 模块构建（build2node）
 
 `akfun build2node` 基于 **Rollup** 将项目构建为 Node 模块，适用于构建 CLI 工具或服务端脚本。
@@ -191,9 +218,9 @@ import { Button, Input } from 'my-component-lib'
 ```javascript
 module.exports = {
   build2node: {
-    input: resolve('src/main.js'),
-    fileName: 'index',
-    outDir: 'src'
+    input: './src/main.js',
+    type: 'js',
+    outDir: 'dist/cjs'
   }
 }
 ```
@@ -202,9 +229,30 @@ module.exports = {
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
-| `input` | `string` | — | 入口文件路径，构建的起点 |
-| `fileName` | `string` | — | 输出的文件名（不含扩展名），最终生成 `<fileName>.js` |
-| `outDir` | `string` | — | 输出目录，构建产物将放置在此目录下 |
+| `input` | 字符串、数组或对象 | `./src/main.js` | 入口路径或具名入口 |
+| `type` | 字符串 | `ts` | JavaScript 项目可用 `js` |
+| `outDir` | 字符串 | `dist` | 输出目录，相对于项目根目录解析 |
+| `format` | 字符串 | `cjs` | 支持 `cjs` 和 `esm` 等 Rollup 格式，显式 `.mjs` 文件在未指定格式时会选择 ESM |
+| `fileName` | 字符串 | 按源模块名称 | 仅重命名入口，多入口时必须包含 `[name]` |
+| `preserveModules` | 布尔值 | `true` | 保留模块结构。高级 `output` 配置仍按 Rollup 的默认值合并模块，可显式启用保留 |
+| `output` | 对象或数组 | 自动生成 | 优先采用各项的 `format`、`file` 或 `entryFileNames`。多个输出不能写入同名模块 |
+
+普通 CommonJS 项目仍将 `main.js` 输出为 `dist/main.js`。设置 `fileName: 'index'` 后输出为 `dist/index.js`。在声明了 `"type": "module"` 的包中，CommonJS 默认使用 `.cjs`。指定 `format: 'esm'` 和 `fileName: 'index'` 时，在模块包中使用 `.js`，其他情况下使用 `.mjs`。显式扩展名与格式冲突会阻止写入。
+
+要用同一次构建发布两种格式，可配置下面的 `build2node`，并将项目的 `exports.import` 和 `exports.require` 分别指向这两个文件。
+
+```javascript
+module.exports = {
+  build2node: {
+    input: './src/main.js',
+    type: 'js',
+    output: [
+      { file: 'dist/index.mjs', format: 'esm' },
+      { file: 'dist/index.cjs', format: 'cjs' }
+    ]
+  }
+}
+```
 
 ### 使用场景
 
@@ -228,3 +276,32 @@ program.parse(process.argv)
 ::: tip
 发布 CLI 工具时，在 `package.json` 中通过 `bin` 字段指向构建产物，安装后即可作为命令行工具使用。
 :::
+
+## Node API 构建结果
+
+`build('prod')`、`build('lib')`、`build2esm()` 和 `build2node()` 返回 Promise。完成时可立即读取产物。旧版 Webpack 成功回调仍接收场景配置，第二个参数为本次结果。
+
+```js
+const { createProject } = require('akfun')
+
+async function compile(root) {
+  try {
+    const result = await createProject(root).build('prod')
+    console.log(result.target, result.durationMs, result.files, result.warnings)
+    return result.files
+  } catch (error) {
+    console.error(error.result?.errors || error.message)
+    throw error
+  }
+}
+```
+
+`target` 使用配置节点名，`durationMs` 以毫秒计，`files` 是绝对路径列表。出现错误时 Promise 拒绝，异常的 `result` 保留目标、耗时和诊断信息。Node API 不会退出调用进程。
+
+## 多个目标的输出与清理
+
+原有目标仍可共用 `dist`。推荐为新项目分别指定 `build.assetsRoot`、`build2lib.assetsRoot`、`build2esm.outDir` 与 `build2node.outDir`。AKFun 在项目的 `node_modules/.cache/akfun/outputs.json` 记录各目标产物。构建可并行，最终写入阶段按项目加锁。
+
+- Webpack 只清理同一目标、同一输出目录、内容没有被手工修改的历史产物。`output.clean: false` 可保留旧文件，`clean.keep` 和 `clean.dry` 仍有效。清空缓存后，无法识别归属的历史文件会保留。
+- 不同目标尝试写入同一个已登记文件时，构建会报错。给冲突目标选择独立目录或文件名后重试。
+- 编译器写盘失败时回滚本次已登记的产物。自定义插件直接调用文件系统写出的额外文件不在回滚范围。若构建进程被强制中止，先确认已无构建进程，再检查缓存下的 `writing` 备份目录，恢复需要的文件后移走该目录。

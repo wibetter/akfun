@@ -8,6 +8,7 @@ const base = '/akfun/html'
 export default defineConfig({
   base,
   outDir: '../html',
+  srcExclude: ['archive/**'],
   assetsDir: './assets',
   title: 'AKFun 使用手册',
   description:
@@ -38,6 +39,8 @@ export default defineConfig({
           { text: '安装', link: '/guide/installation' },
           { text: '快速开始', link: '/guide/quick-start' },
           { text: '命令说明', link: '/guide/commands' },
+          { text: '目录结构说明', link: '/guide/project-structure' },
+          { text: '发布前验证', link: '/guide/release-verification' },
         ],
       },
       {
@@ -68,6 +71,8 @@ export default defineConfig({
           { text: '安装', link: '/guide/installation' },
           { text: '快速开始', link: '/guide/quick-start' },
           { text: '命令说明', link: '/guide/commands' },
+          { text: '目录结构说明', link: '/guide/project-structure' },
+          { text: '发布前验证', link: '/guide/release-verification' },
         ],
       },
       {

@@ -55,9 +55,10 @@ npm config set registry https://registry.npmmirror.com
 
 **可能原因：**
 
-1. 文件系统监听限制（Linux 系统）
-2. 文件路径包含特殊字符
-3. 入口文件配置错误
+1. 检查 [dev.watch、dev.hot 与 dev.liveReload](./config/dev.md#监听、热更新与整页刷新) 的实际取值。
+2. 文件系统监听限制（Linux 系统）
+3. 文件路径包含特殊字符
+4. 入口文件配置错误
 
 **解决方案：**
 
@@ -148,9 +149,7 @@ module.exports = {
 
 ### ESM 构建中 SVG 被转为 base64
 
-**原因：** `@rollup/plugin-image` 默认会将图片转为 base64。
-
-**解决方案：** 通过 `svgDir` 配置排除 SVG 图标目录：
+可以使用 [显式资源导入](./config/build.md#静态资源与-svg) 选择类型，例如 `import Icon from './icon.svg?component'` 或 `import url from './icon.svg?url'`。已有项目也可以通过 `svgDir` 排除图标目录。
 
 ```javascript
 module.exports = {
@@ -223,5 +222,5 @@ module.exports = {
 }
 ```
 
-2. 确认项目中存在 `tsconfig.json` 文件
-3. 检查 `tsconfig.json` 中的 `declaration` 选项是否为 `true`
+2. 检查目标的 `declarationDir` 和类型检查结果。Rollup 目标需开启对应的 `declaration`。
+3. 有 `tsconfig.json` 时检查包含的源码范围，没有时按项目入口和默认 TypeScript 选项处理。详见[类型检查与声明](./config/basic.md#typescript-类型检查与声明)。

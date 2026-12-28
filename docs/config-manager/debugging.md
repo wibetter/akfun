@@ -4,57 +4,26 @@
 
 ## 开启调试模式
 
-通过环境变量开启调试模式，获取更详细的运行信息：
-
-```bash
-# 通过环境变量开启
-AKFUN_DEBUG=true akfun dev
-
-# 或在 npm scripts 中配置
-# package.json
-{
-  "scripts": {
-    "dev:debug": "AKFUN_DEBUG=true akfun dev"
-  }
-}
-```
-
-也可以在脚本中设置：
-
-```javascript
-process.env.AKFUN_DEBUG = 'true'
-```
-
-调试模式会输出以下信息：
-
-- 配置文件的查找和加载过程
-- 配置合并的详细步骤
-- 当前环境变量信息
-- 完整的错误堆栈信息
+在命令行运行 `AKFUN_DEBUG=true akfun dev`，或在调用 Node API 前设置 `process.env.AKFUN_DEBUG = 'true'`。启用后，配置加载成功时会输出项目根目录、配置来源、开发端口、代理数量、生产输出目录和代码检查开关等摘要。可用 `true`、`1`、`yes` 开启。未设置、留空、`false`、`0`、`no`、`off` 均关闭，其他非空值沿用原有的开启行为。
 
 ## 导出当前配置
 
-将运行时的完整配置导出为 JSON 文件，方便检查配置是否符合预期：
+使用 [akfun inspect](../guide/commands.md#akfun-inspect) 查看 Webpack 的实际入口、页面模板和输出规则。查看合并后的 AKFun 项目配置可使用 `exportConfig()`。
 
 ```javascript
 const { configManager } = require('akfun')
-
-configManager.autoLoadConfig()
-configManager.mergeConfig()
-
-// 导出完整配置
-configManager.exportConfig('./debug/current-config.json')
-
-// 查看特定配置
-console.log('Dev 配置:', JSON.stringify(configManager.getConfig('dev'), null, 2))
-console.log('Webpack 配置:', JSON.stringify(configManager.getConfig('webpack'), null, 2))
+configManager.resolveConfig()
+const filename = configManager.exportConfig('./debug/current-config.json')
+if (filename) console.log(filename)
 ```
+
+两个入口都生成诊断快照，函数、正则、二进制内容及循环引用以文本形式标注。导出会隐藏常见凭据字段。不要直接公开未经检查的完整配置。
 
 ## 常见问题
 
 ### 配置文件未找到
 
-**现象：** 控制台提示 `⚠️ 未找到用户配置文件`
+自动查找未找到文件时使用默认配置。指定路径不存在、文件无法解析或验证失败时会终止任务。
 
 **可能原因：**
 
@@ -74,7 +43,7 @@ configManager.loadUserConfig('/absolute/path/to/config.js')
 
 ### 配置验证失败
 
-**现象：** 控制台提示 `❌ 配置验证失败`
+配置校验失败时，错误会列出具体字段。
 
 **解决方案：**
 
@@ -101,7 +70,7 @@ console.log('用户配置:', configManager.getUserConfig())
 console.log('合并结果:', configManager.getConfig())
 ```
 
-2. 注意数组类型的配置项是**直接覆盖**而非合并：
+2. 数组按用户配置整体替换。
 
 ```javascript
 // 默认配置
@@ -111,7 +80,7 @@ console.log('合并结果:', configManager.getConfig())
 { extensions: ['.ts', '.tsx'] }
 
 // 合并结果（数组直接覆盖）
-{ extensions: ['.ts', '.tsx'] }  // ⚠️ 不是 ['.js', '.jsx', '.vue', '.json', '.ts', '.tsx']
+{ extensions: ['.ts', '.tsx'] }
 ```
 
 如果需要在默认数组基础上追加，请手动包含默认值：
@@ -128,31 +97,7 @@ module.exports = {
 
 ### 端口被占用
 
-**现象：** `akfun dev` 启动失败，提示端口已被占用
-
-**解决方案：**
-
-1. 修改配置中的端口号：
-
-```javascript
-module.exports = {
-  dev: {
-    port: 8080  // 换一个未被占用的端口
-  }
-}
-```
-
-2. 查找并关闭占用端口的进程：
-
-```bash
-# macOS / Linux
-lsof -i :80
-kill -9 <PID>
-
-# Windows
-netstat -ano | findstr :80
-taskkill /PID <PID> /F
-```
+默认从配置端口开始尝试后续可用端口，设置 `dev.strictPort: true` 时直接报错。检查启动日志中的实际监听地址、环境变量 `PORT` 和配置中的 `dev.port`。需要固定端口时，先确认占用者并正常关闭对应服务，或选择新的端口。用 Node API 启动的服务可通过 `await service.close()` 释放端口。
 
 ### 代理不生效
 

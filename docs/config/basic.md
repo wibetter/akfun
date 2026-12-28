@@ -9,9 +9,9 @@
 ```javascript
 module.exports = {
   settings: {
-    enableESLint: true,        // 是否开启 ESLint 代码检查，默认 true
+    enableESLint: true,        // 是否开启 ESLint 代码检查，默认 false
     enableESLintFix: false,    // 是否启用 ESLint 自动修复
-    enableStyleLint: true,     // 是否开启 StyleLint 样式检查，默认 true
+    enableStyleLint: true,     // 是否开启 StyleLint 样式检查，默认 false
     enableStyleLintFix: false  // 是否启用 StyleLint 自动修复
   }
 }
@@ -42,7 +42,9 @@ module.exports = {
 }
 ```
 
-**多入口配置：**
+字符串和非空数组都会映射为 `index` 入口，例如 `entry: ['./src/polyfill.js', './src/main.js']`。具名入口还支持 `{ index: { import: './src/main.js', filename: 'app.js' } }`。省略入口或传入 `{}` 时会[自动扫描页面](../advanced/multi-page.md)。
+
+**多入口配置**
 
 适用于多页应用（MPA），每个入口对应一个独立的 HTML 页面：
 
@@ -156,7 +158,7 @@ module.exports = {
 }
 ```
 
-模板中可以使用 EJS 语法插入动态内容，如页面标题、环境变量等。
+页面相邻模板优先于全局模板，详见[匹配规则](../advanced/multi-page.md#模板优先级)。模板中可以使用 EJS 语法插入动态内容，如页面标题、环境变量等。
 
 ### 公共 Sass 资源注入
 
@@ -218,7 +220,7 @@ module.exports = {
 
 ## 环境变量替换
 
-基于 [params-replace-loader](https://www.npmjs.com/package/params-replace-loader) 实现多环境参数的批量替换。你可以在代码中使用占位符，构建时会自动替换为对应环境的实际值。
+在 JS、TS、JSX、TSX、Vue、CSS 和 HTML 中使用占位符，Webpack 在构建时替换为对应环境的实际值。键仍按全局正则表达式匹配，值遵循 `String.replace` 的捕获组语义。替换过的内容会进入前端产物，请避免写入私钥或令牌。
 
 ```javascript
 module.exports = {
@@ -253,6 +255,31 @@ const apiBase = 'http://localhost:1024'
 const apiBase = '/'
 ```
 
-::: tip
-`common` 中的参数在所有环境中都会生效。`local` 对应 `akfun dev`，`online` 对应 `akfun build`。你可以根据需要添加更多环境（如 `test`、`staging` 等）。
-:::
+在命令行运行 `akfun dev --env local` 或 `akfun build --env=online`。也可以在配置或 Node API 中传入 `env: 'preview'`。选择环境时优先采用当前场景的 `env`，其次为顶层 `env`，最后读取命令行。所有环境都先继承 `common`，指定环境的同名参数会覆盖通用值。未选择环境时只应用 `common`。
+
+### 持久化缓存
+
+替换表在生成配置时确定。缓存会区分项目、构建模式、环境、参数值、别名、Babel 选项和工具版本。AKFun 与 TypeScript 项目配置文件也会纳入构建依赖。含运行时函数的替换值、Babel 插件或自定义规则可能读取不可见的外部状态，默认仅使用内存缓存。如需跨进程缓存这些配置，可以指定 `webpack.cacheVersion` 并在外部输入变化时更新该值。
+
+## TypeScript 类型检查与声明
+
+`webpack.typeCheck: true` 在 Webpack 构建和开发编译时检查项目类型，默认仅转译。`webpack.createDeclaration: true` 在生产和库构建时先检查类型，再生成声明。可以在 `dev`、`build` 和 `build2lib` 中单独设置 `typeCheck`，也可以在 `build` 与 `build2lib` 覆盖声明选项。开发服务不会向磁盘写声明。
+
+```js
+module.exports = {
+  webpack: {
+    entry: { index: './src/index.ts' },
+    typeCheck: true,
+    createDeclaration: true,
+    declarationDir: 'dist/types'
+  },
+  build2node: {
+    type: 'ts', input: './src/index.ts', outDir: 'dist/cjs',
+    typeCheck: true, declaration: true, declarationDir: 'dist/types'
+  }
+}
+```
+
+`build2esm` 和 `build2node` 各自使用 `typeCheck`、`declaration` 和 `declarationDir`。生成声明总会执行检查。开启检查后，类型错误会使构建失败，保留上一次产物。多个目标可以用同一份 TypeScript 配置共享声明目录。
+
+默认读取项目根目录的 `tsconfig.json`，也可通过 `tsconfig` 指定配置路径。没有配置文件时检查 `src` 下的 TypeScript 文件。声明目录优先使用场景配置，其次为 TypeScript 配置中的 `declarationDir`。未指定时 Webpack 输出到本次构建目录，Rollup 输出到 `dist/types`。此功能使用 TypeScript 编译器，Vue 单文件组件模板的检查仍需由项目使用 `vue-tsc` 等工具完成。

@@ -4,8 +4,9 @@ AKFun 支持全局安装和项目内安装两种使用方式，根据你的使�
 
 ## 环境要求
 
-- **Node.js** >= 12.0.0
-- **npm** >= 6.0.0 或 **yarn** >= 1.0.0
+Node.js 支持 22.22.3 起的 22.x、24.15.0 起的 24.x 或 26.0.0 及以上版本。使用 npm 时需要 npm 10 及以上版本。
+
+Vue 3 项目使用内置的 vue-loader 17。Webpack 构建已有 Vue 2 项目时，请在项目内安装 `vue-loader@15` 和与 Vue 版本一致的 `vue-template-compiler`。例如 Vue 2.7.16 项目可运行 `npm install -D vue-loader@15 vue-template-compiler@2.7.16`。
 
 ## 全局安装
 

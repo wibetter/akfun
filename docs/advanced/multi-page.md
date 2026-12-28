@@ -6,7 +6,7 @@ AKFun 支持多页面应用（MPA）的开发与构建，本节介绍多页面�
 
 ### 手动配置多入口
 
-在 `webpack.entry` 中配置多个入口文件：
+在 `webpack.entry` 中配置多个入口文件。入口名决定 HTML 的相对路径，例如 `account/detail` 会生成 `account/detail.html`。
 
 ```javascript
 module.exports = {
@@ -22,15 +22,14 @@ module.exports = {
 
 ### 自动扫描入口
 
-当 `entry` 仅配置了一个入口且对应文件不存在时，AKFun 会自动从 `src/pages` 目录扫描入口文件。
+省略 `entry` 或指定空对象 `{}` 时，AKFun 自动识别 `src/pages` 下的页面。开发和生产环境共用相同规则。
 
-**扫描规则：**
+- 顶层的 `.js`、`.jsx`、`.ts` 和 `.tsx` 文件以文件名为入口名。跳过声明文件、隐藏目录和 `node_modules`。
+- 子目录仅识别上述扩展名的 `main` 或 `index` 文件，以相对目录命名。页面内的其他组件不会单独生成 HTML。
+- 多个文件对应相同入口名时，构建会列出冲突路径，请改为显式入口或调整文件名。
+- 显式指定的本地文件不存在时会报错。为兼容旧模板，单入口 `{ index: './src/index.js' }` 缺失且能找到页面时仍会提示并回退。设置 `webpack.fallbackToPages: false` 可关闭该行为，设置为 `true` 可为其他单文件入口启用回退。各场景的同名选项优先。
 
-- 扫描 `src/pages` 目录下以 `.ts`、`.tsx`、`.js`、`.jsx` 结尾的文件
-- 匹配正则：`/\.[tj]sx?$/`
-- 每个匹配的文件作为一个独立的入口
-
-**目录结构示例：**
+例如下面的目录会生成 `index.html`、`about.html` 和 `contact.html`。
 
 ```
 src/
@@ -49,11 +48,13 @@ src/
 
 ### 模板优先级
 
-AKFun 按以下优先级查找页面模板：
+入口包含多个文件时，取最后一个文件匹配模板。AKFun 依次查找下列文件，选取首个匹配项。
 
-1. **项目根目录模板** — 优先使用 `./src/index.html`
-2. **内置默认模板** — 如果 `./src/index.html` 不存在，使用 AKFun 内置的默认模板
-3. **多页面同名模板** — 在多页面模式下，如果 `pages` 目录下存在与入口同名的 HTML 文件，将其作为该页面的模板
+1. 入口旁边的同名 HTML，例如 `about.tsx` 对应 `about.html`。
+2. 入口名为 `main` 时，同目录下的 `index.html`。
+3. `webpack.template` 指定的模板。
+4. 项目的 `src/index.html`。
+5. AKFun 内置模板。
 
 ### 自定义模板
 

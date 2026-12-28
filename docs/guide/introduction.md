@@ -9,7 +9,7 @@ AKFun 是一个基于 **Webpack** 与 **Rollup** 的多场景前端打包工具�
 - **多种构建模式** — 涵盖本地开发（含热更新 / 接口代理）、生产构建、UMD 库构建、ESM 库构建、Node 模块构建等场景。
 - **灵活可配** — 支持自定义入口、路径别名、接口代理、公共样式注入、ESLint / StyleLint、Babel / Loader / Plugin 扩展等配置项。
 - **样式与规范集成** — 内置 Autoprefixer、Sass、PostCSS、ESLint、StyleLint，帮助团队统一代码风格。
-- **环境变量替换** — 基于 [params-replace-loader](https://www.npmjs.com/package/params-replace-loader) 实现多环境参数批量替换。
+- **环境变量替换** — 按构建环境批量替换项目源码中的占位符。
 - **项目模板** — 提供完整的 Vue / React 项目模板，一键创建新项目。
 - **内置缓存机制** — 利用缓存加速二次构建，提升开发效率。
 
